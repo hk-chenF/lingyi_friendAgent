@@ -1,0 +1,50 @@
+# 工具配置（ruff / mypy / pytest）。
+# 依赖版本见 requirements.txt；本文件不含 [project]，无需打包安装，
+# 在 backend/ 目录下直接 uvicorn app.main:app 即可。
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort（import 排序）
+    "UP",  # pyupgrade
+    "B",   # flake8-bugbear
+    "C4",  # flake8-comprehensions
+    "SIM", # flake8-simplify
+    "RUF", # ruff 专属规则
+]
+ignore = [
+    # 中文注释 / 文案天然含全角标点（（）《》「」等），这三条按 ASCII 混淆字符
+    # 设计，对中文项目是纯误报，业界通行做法是关闭
+    "RUF001", # ambiguous-unicode-character-string
+    "RUF002", # ambiguous-unicode-character-docstring
+    "RUF003", # ambiguous-unicode-character-comment
+    # FastAPI 的 Depends(...) / OAuth2PasswordRequestForm(...) 就是默认值调用
+    "B008",   # function-call-in-default-argument
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
+[tool.mypy]
+python_version = "3.12"
+plugins = ["pydantic.mypy"]
+check_untyped_defs = true
+disallow_untyped_defs = true
+no_implicit_optional = true
+warn_redundant_casts = true
+
+# 无类型标注的第三方库
+[[tool.mypy.overrides]]
+module = ["litellm.*", "pgvector.*", "sse_starlette.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

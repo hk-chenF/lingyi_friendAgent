@@ -1,0 +1,57 @@
+# Docker Compose 三容器（§5）：app + postgres(pgvector) + redis
+# 日常开发：docker compose up -d            —— 只起 postgres / redis
+# 全栈模式：docker compose --profile full up --build —— 连 app 一起起
+
+name: ai-companion
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: ai-companion-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ai_companion}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ai_companion}
+      POSTGRES_DB: ${POSTGRES_DB:-ai_companion}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ai_companion} -d ${POSTGRES_DB:-ai_companion}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:8-alpine
+    container_name: ai-companion-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build: ./backend
+    container_name: ai-companion-app
+    profiles: ["full"]
+    env_file: .env
+    environment:
+      APP_ENV: dev
+      APP_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-ai_companion}:${POSTGRES_PASSWORD:-ai_companion}@postgres:5432/${POSTGRES_DB:-ai_companion}
+      APP_REDIS_URL: redis://redis:6379/0
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  redisdata:

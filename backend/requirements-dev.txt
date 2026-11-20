@@ -1,0 +1,8 @@
+# 开发依赖（含全部运行时依赖）
+-r requirements.txt
+
+pytest==9.2.0
+pytest-asyncio==1.4.1.post1
+httpx==0.28.1
+ruff==0.17.3
+mypy==2.4.1

@@ -1,0 +1,43 @@
+# 运行时依赖（版本为 2026-11 查询 PyPI 得到的当前稳定版，本地已验证兼容）
+# 技术栈文档：../ai-companion-tech-stack.md §3
+
+fastapi==0.162.0
+uvicorn[standard]==0.54.0
+pydantic==2.14.2
+pydantic-settings==2.16.2
+
+# OAuth2 表单解析（POST /auth/token 的 x-www-form-urlencoded）
+python-multipart==0.0.33
+sqlalchemy[asyncio]==2.1.8
+alembic==1.20.1
+asyncpg==0.32.0
+
+# LLM 网关：多厂商统一 OpenAI 兼容格式（§4.1）
+litellm==1.108.0
+
+# SSE 流式协议（§3）
+sse-starlette==3.6.0
+
+# TTS 合成上游调用（app/tts/synthesizer.py 走 SSE 流式聚合；litellm 亦传递依赖此包）
+httpx==0.28.1
+
+# 缓存 / 后续任务队列（一期仅连接验证，任务用进程内队列）
+redis==8.1.0
+
+# 鉴权（§3：JWT 用户层 + API Key 客户端层）
+pyjwt==2.15.1
+
+# 提示词模板渲染（§4.4：Jinja2 变量注入）
+jinja2==3.1.6
+
+# 结构化日志（§3：一期监控）
+structlog==26.1.0
+
+# pgvector SQLAlchemy 类型（embeddings 表，L3 二期启用）
+pgvector==0.5.1
+
+# IANA 时区数据（主动呼唤调度器的 zoneinfo；Windows 无系统时区库，必装）
+tzdata==2026.6
+
+# 农历转换（节假日祝福：春节/除夕/元宵/端午/七夕/中秋；缺失时降级为只认公历节日）
+zhdate==0.1

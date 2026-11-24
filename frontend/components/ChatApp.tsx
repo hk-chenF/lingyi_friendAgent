@@ -20,7 +20,9 @@ import {
   getVoiceEnabled,
   setVoiceEnabled,
   speak,
+  startStreamSpeech,
   stopSpeaking,
+  type StreamSpeechSession,
 } from "@/lib/voice";
 
 /** 主动呼唤轮询间隔(方案文档 §3;服务端不推送,靠增量同步) */
@@ -51,6 +53,8 @@ export default function ChatApp({
   const spokenInvitationIds = useRef<Set<string>>(new Set());
   const streaming = streamText !== null;
   const streamingRef = useRef(false);
+  // 流式朗读会话：文字流增量喂给它分句合成，语音与文字同步（voice.ts）
+  const speechSessionRef = useRef<StreamSpeechSession | null>(null);
 
   // 轮询闭包里读最新人设,避免 stale closure
   const personasRef = useRef<Persona[]>([]);
@@ -287,21 +291,28 @@ export default function ChatApp({
     setDraft("");
     setStreamError(null);
     stopSpeaking(); // 发新消息即打断上一条还在播的朗读
+    // 语音开关开启：开一路流式朗读会话——边出字边分句合成，语音紧跟文字
+    speechSessionRef.current = voiceOnRef.current ? startStreamSpeech(token) : null;
     streamingRef.current = true;
     setStreamText("");
     try {
       await streamMessage(token, activeId, content, {
         onStart: (message) => setMessages((prev) => [...prev, message]),
-        onDelta: (text) => setStreamText((prev) => (prev ?? "") + text),
+        onDelta: (text) => {
+          setStreamText((prev) => (prev ?? "") + text);
+          speechSessionRef.current?.push(text); // 攒够一句立即送合成
+        },
         onDone: (message) => {
           setStreamText(null);
           setMessages((prev) => [...prev, message]);
-          // 语音开关开启：文字全部出完后整段合成朗读（完整不断续）
-          if (voiceOnRef.current) void speak(token, message.content);
+          speechSessionRef.current?.finish(); // 冲出无标点收尾的残余缓冲
+          speechSessionRef.current = null;
         },
         onError: (detail) => {
           setStreamText(null);
           setStreamError(detail);
+          speechSessionRef.current?.finish();
+          speechSessionRef.current = null;
         },
       });
     } catch (exc) {

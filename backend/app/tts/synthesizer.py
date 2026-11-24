@@ -17,6 +17,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+from collections.abc import AsyncIterator
 
 import httpx
 import structlog
@@ -108,28 +109,27 @@ class TTSSynthesizer:
         s = self._settings
         return bool(s.tts_api_key and s.tts_voice_lingyi)
 
-    async def synthesize(self, text: str, instruction: str | None = None) -> bytes:
-        """整段合成，返回完整 WAV 字节。
-
-        instruction 缺省用 settings.tts_instruction（日常对话语气）。
-        上游异常统一抛 RuntimeError，由端点映射为 502/503。
-        """
+    def _prepare(self, text: str) -> str:
+        """配置校验 + 合成前清洗；不可合成时抛 RuntimeError。"""
         s = self._settings
         if not s.tts_api_key or not s.tts_voice_lingyi:
             raise RuntimeError("TTS 未配置：.env 缺 APP_TTS_API_KEY / APP_TTS_VOICE_LINGYI")
-
-        raw_chars = len(text)
-        text = prepare_text_for_tts(text)
-        if not text:
+        cleaned = prepare_text_for_tts(text)
+        if not cleaned:
             raise RuntimeError("文本清洗后无可朗读内容（全是符号/表情）")
+        return cleaned
 
+    def _request_parts(
+        self, cleaned: str, instruction: str | None
+    ) -> tuple[str, dict[str, object], dict[str, str]]:
+        s = self._settings
         input_body: dict[str, object] = {
-            "text": text,
+            "text": cleaned,
             "voice": s.tts_voice_lingyi,
             "format": "wav",
             "sample_rate": 24000,
         }
-        # 默认不下发 instruction（实测裸表现最自然，见 config.tts_instruction 注释）
+        # 默认不下发 instruction（裸表现最自然）；方言等特殊场景经 APP_TTS_INSTRUCTION 开启
         effective = instruction or s.tts_instruction
         if effective:
             input_body["instruction"] = effective
@@ -140,8 +140,25 @@ class TTSSynthesizer:
             "X-DashScope-SSE": "enable",  # 非流式会截断长文本，勿关
         }
         url = f"{s.tts_endpoint.rstrip('/')}{_SYNTHESIS_PATH}"
+        return url, payload, headers
 
-        audio = bytearray()
+    async def synthesize_stream(
+        self, text: str, instruction: str | None = None
+    ) -> AsyncIterator[bytes]:
+        """流式合成：上游音频块（24kHz 16bit 单声道，首块自带 RIFF 头）到达即产出。
+
+        APP_TTS_SPEED≠1.0 时无法逐块变速（ffmpeg atempo 需要完整音频），
+        退化为整段聚合 → 变速 → 一次性产出。
+        上游异常统一抛 RuntimeError，由端点映射为 502/503 或 SSE error 事件。
+        """
+        s = self._settings
+        raw_chars = len(text)
+        cleaned = self._prepare(text)
+        url, payload, headers = self._request_parts(cleaned, instruction)
+        need_speed = abs(s.tts_speed - 1.0) > 0.01
+
+        audio = bytearray()  # 仅 need_speed 时聚合用
+        chunks = 0
         # 长回复整段合成可能要几十秒，超时放宽到 3 分钟
         async with (
             httpx.AsyncClient(timeout=httpx.Timeout(180.0)) as client,
@@ -163,22 +180,31 @@ class TTSSynthesizer:
                     continue
                 audio_obj = (obj.get("output") or {}).get("audio") or {}
                 if audio_obj.get("data"):
-                    audio += base64.b64decode(audio_obj["data"])
+                    block = base64.b64decode(audio_obj["data"])
+                    chunks += 1
+                    if need_speed:
+                        audio += block
+                    else:
+                        yield block
 
-        if not audio:
+        if chunks == 0:
             raise RuntimeError("TTS 上游未返回音频块")
-        wav = bytes(audio)
-        # 复刻音色源素材是诗词吟诵、语速天生偏慢：合成后变速到日常节奏（不变调）
-        if abs(s.tts_speed - 1.0) > 0.01:
-            wav = apply_speed(wav, s.tts_speed)
+        if need_speed:
+            yield apply_speed(bytes(audio), s.tts_speed)
         logger.info(
-            "tts_synthesized",
+            "tts_streamed",
             chars=raw_chars,
-            cleaned_chars=len(text),
-            wav_bytes=len(wav),
+            cleaned_chars=len(cleaned),
+            chunks=chunks,
             speed=s.tts_speed,
         )
-        return wav
+
+    async def synthesize(self, text: str, instruction: str | None = None) -> bytes:
+        """整段合成，返回完整 WAV 字节（内部聚合 synthesize_stream）。"""
+        audio = bytearray()
+        async for block in self.synthesize_stream(text, instruction):
+            audio += block
+        return bytes(audio)
 
 
 _synthesizer: TTSSynthesizer | None = None

@@ -199,6 +199,65 @@ export async function synthesizeSpeech(token: string, text: string): Promise<Blo
   return response.blob();
 }
 
+function base64ToBytes(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+/** 流式合成（voice.ts 分句泵用）：每句 POST /tts/stream，
+ * audio 事件的 base64 块解码后逐块回调；done 结束，error 抛 ApiError。
+ * 契约见后端 endpoints/tts.py。 */
+export async function streamSynthesizeSpeech(
+  token: string,
+  text: string,
+  onAudio: (chunk: Uint8Array) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  const response = await fetch(`${API_ROOT}/tts/stream`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "text/event-stream",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ text }),
+    signal,
+  });
+  if (!response.ok || !response.body) {
+    let detail = `语音流式合成失败（HTTP ${response.status}）`;
+    try {
+      const payload = (await response.json()) as { detail?: string };
+      if (payload?.detail) detail = String(payload.detail);
+    } catch {
+      // 非 JSON 错误体，保留默认文案
+    }
+    throw new ApiError(response.status, detail);
+  }
+
+  let errorDetail: string | null = null;
+  const parser = createSSEParser((event) => {
+    if (event.event === "audio") {
+      onAudio(base64ToBytes((JSON.parse(event.data) as { data: string }).data));
+    } else if (event.event === "error") {
+      errorDetail = (JSON.parse(event.data) as { detail: string }).detail;
+    }
+  });
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      parser(decoder.decode(value, { stream: true }));
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  if (errorDetail) throw new ApiError(502, errorDetail);
+}
+
 // ── 流式对话 ──────────────────────────────────────────────────────
 
 export interface StreamHandlers {

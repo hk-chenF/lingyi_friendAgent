@@ -35,6 +35,7 @@ AI 伴侣平台（ai-companion / 产品名「零一」）：跨平台、跨设�
 ## 用户偏好与长期约束
 - **项目总规则：不引入 coze 依赖**：写代码、做方案时不得添加任何 coze（Coze CLI / SDK / 平台组件 / 环境变量）依赖到业务代码、运行链路或依赖清单中；项目产物必须脱离平台后仍可独立开发、构建、运行。coze 相关内容仅允许存在于平台专属层（根 .coze / .preview / scripts/ 预览部署包装脚本），且不影响项目本身的运行
 - Node 子项目统一 pnpm（存量有 npm 的 package-lock.json，迁移方案与用户确认后处理）
+- **双 remote（GitHub + Gitee）**：`origin` = GitHub `hk-chenF/lingyi_friendAgent`，`gitee` = Gitee `fieeer/zero-one-hyper-aggregate-agent`（HTTPS，凭据存 `~/.git-credentials`，沙箱无 Gitee SSH key）；推送时两个仓库都推（`git push origin main && git push gitee main`），保持两端同步
 - 端口约束：预览对外只暴露 5000；9000 为系统保留禁用；不 kill 9000
 - 前端调用后端地址走 `NEXT_PUBLIC_API_BASE`（.env 环境变量），代码不硬编码域名/IP
 

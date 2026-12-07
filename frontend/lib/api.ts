@@ -73,17 +73,7 @@ async function request<T>(
 
 // ── 鉴权 ──────────────────────────────────────────────────────────
 
-export async function register(
-  username: string,
-  password: string,
-  displayName?: string,
-): Promise<User> {
-  return request<User>("/auth/register", {
-    method: "POST",
-    body: { username, password, display_name: displayName || null },
-  });
-}
-
+// 注册入口已移除：账号统一在开发环境创建（后端 /auth/register 仍保留供脚本建号）
 export async function login(username: string, password: string): Promise<TokenResponse> {
   // 后端是 OAuth2 表单端点（/docs 授权面板兼容）
   const response = await fetch(`${API_ROOT}/auth/token`, {

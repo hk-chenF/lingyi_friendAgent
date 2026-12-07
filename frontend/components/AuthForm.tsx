@@ -2,15 +2,12 @@
 
 import { useState } from "react";
 
-import { login, register, setToken } from "@/lib/api";
+import { login, setToken } from "@/lib/api";
 
-type Mode = "login" | "register";
-
+/** 登录表单（注册入口已移除：账号统一在开发环境创建）。 */
 export default function AuthForm({ onAuthed }: { onAuthed: (token: string) => void }) {
-  const [mode, setMode] = useState<Mode>("login");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [displayName, setDisplayName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -20,9 +17,6 @@ export default function AuthForm({ onAuthed }: { onAuthed: (token: string) => vo
     setError(null);
     setBusy(true);
     try {
-      if (mode === "register") {
-        await register(username, password, displayName || undefined);
-      }
       const tokenResponse = await login(username, password);
       setToken(tokenResponse.access_token);
       onAuthed(tokenResponse.access_token);
@@ -46,31 +40,6 @@ export default function AuthForm({ onAuthed }: { onAuthed: (token: string) => vo
         onSubmit={handleSubmit}
         className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-neutral-900"
       >
-        <div className="mb-5 grid grid-cols-2 gap-1 rounded-lg bg-neutral-100 p-1 dark:bg-neutral-800">
-          <button
-            type="button"
-            onClick={() => setMode("login")}
-            className={`rounded-md py-1.5 text-sm font-medium transition-colors ${
-              mode === "login"
-                ? "bg-white text-neutral-900 shadow-sm dark:bg-neutral-700 dark:text-neutral-100"
-                : "text-neutral-500 dark:text-neutral-400"
-            }`}
-          >
-            登录
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode("register")}
-            className={`rounded-md py-1.5 text-sm font-medium transition-colors ${
-              mode === "register"
-                ? "bg-white text-neutral-900 shadow-sm dark:bg-neutral-700 dark:text-neutral-100"
-                : "text-neutral-500 dark:text-neutral-400"
-            }`}
-          >
-            注册
-          </button>
-        </div>
-
         <label className="mb-1 block text-sm font-medium" htmlFor="username">
           用户名
         </label>
@@ -92,28 +61,10 @@ export default function AuthForm({ onAuthed }: { onAuthed: (token: string) => vo
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          autoComplete={mode === "login" ? "current-password" : "new-password"}
+          autoComplete="current-password"
           required
-          minLength={8}
           className="mb-4 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-500 dark:border-neutral-700 dark:bg-neutral-800"
         />
-        <p className="-mt-2 mb-4 text-xs text-neutral-400">
-          {mode === "register" ? "至少 8 位" : ""}
-        </p>
-
-        {mode === "register" && (
-          <>
-            <label className="mb-1 block text-sm font-medium" htmlFor="displayName">
-              昵称（可选）
-            </label>
-            <input
-              id="displayName"
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              className="mb-4 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-500 dark:border-neutral-700 dark:bg-neutral-800"
-            />
-          </>
-        )}
 
         {error && (
           <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/40 dark:text-red-400">
@@ -126,7 +77,7 @@ export default function AuthForm({ onAuthed }: { onAuthed: (token: string) => vo
           disabled={busy}
           className="w-full rounded-lg bg-neutral-900 py-2.5 text-sm font-semibold text-white transition-opacity disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900"
         >
-          {busy ? "请稍候…" : mode === "login" ? "登录" : "注册并登录"}
+          {busy ? "请稍候…" : "登录"}
         </button>
       </form>
     </main>

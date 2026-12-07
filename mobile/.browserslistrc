@@ -1,0 +1,5 @@
+# 国产机系统 WebView 可能很旧（无 GMS 自动更新）：
+# 让 Tailwind v4 的 Lightning CSS 把 oklch()/color-mix()/嵌套等新语法降级，
+# 否则旧 WebView 丢弃全部颜色声明 → 白底 + 白字按钮（realme RMX3370 实测）
+chrome >= 80
+android >= 80

@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+/* 国产机系统 WebView 可能停在 Chrome 99~110：不认识 oklch()，
+   Tailwind v4 默认调色板变量会被整条丢弃 → 白底 + 白字按钮（realme 实测）。
+   这里用 hex 覆盖本项目用到的全部调色板变量，旧 WebView 也能正常上色。
+   （带 / 透明度的工具类仍走 color-mix，旧内核下降级为透明，不影响布局与点击） */
+@theme {
+  --color-neutral-50: #fafafa;
+  --color-neutral-100: #f5f5f5;
+  --color-neutral-200: #e5e5e5;
+  --color-neutral-300: #d4d4d4;
+  --color-neutral-400: #a3a3a3;
+  --color-neutral-500: #737373;
+  --color-neutral-600: #525252;
+  --color-neutral-700: #404040;
+  --color-neutral-800: #262626;
+  --color-neutral-900: #171717;
+  --color-neutral-950: #0a0a0a;
+  --color-red-50: #fef2f2;
+  --color-red-100: #fee2e2;
+  --color-red-400: #f87171;
+  --color-red-600: #dc2626;
+  --color-red-900: #7f1d1d;
+  --color-red-950: #450a0a;
+  --color-sky-50: #f0f9ff;
+  --color-sky-100: #e0f2fe;
+  --color-sky-300: #7dd3fc;
+  --color-sky-700: #0369a1;
+  --color-sky-900: #0c4a6e;
+  --color-sky-950: #082f49;
+}
+
+:root {
+  color-scheme: light dark;
+}
+
+body {
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+}

@@ -1,0 +1,43 @@
+## 项目概述
+AI 伴侣平台（ai-companion / 产品名「零一」）：跨平台、跨设备的 AI 伴侣，Web / 桌面 / 移动 / 后端共享同一套对话能力。核心特色：人设对话（SSE 流式）、L1-L4 分层记忆（向量 RAG）、主动呼唤调度（时间窗发呼）、TTS 按句流式朗读。
+
+## 技术栈
+- backend：Python 3.12 + FastAPI 0.162 / SQLAlchemy 2.0(async) + Alembic + LiteLLM(内嵌) + PostgreSQL 17(pgvector) + Redis 8；依赖用 pip + venv（requirements.txt）
+- frontend（web 主端）：Next.js 16（App Router，`output: "export"` 静态导出）+ React 19 + Tailwind v4；pnpm 管理
+- desktop：Electron 45 + Vite + React（桌面托盘/系统通知；web 端组件平移）
+- mobile：Capacitor 7 + React(Vite) + Java 前台服务（Android APK；web 端组件平移）
+- voice-lab：TTS 实验脚本 + 音频素材（非技术项目，不进 subprojects）
+
+## 目录结构
+```
+/workspace/projects
+├── .coze                  # 根 .coze（平台唯一入口，subprojects 列表）
+├── .preview               # 预览端口声明（expose_port=5000，gitignore）
+├── scripts/               # 预览/部署包装脚本（含 frontend 定位）
+├── backend/               # FastAPI 核心服务（子项目，不可预览）
+├── frontend/              # Next.js web 主端（子项目，可预览）
+├── desktop/               # Electron 桌面端（子项目，平台不可部署/预览）
+├── mobile/                # Capacitor 移动端（子项目，浏览器可预览）
+└── voice-lab/             # TTS 实验素材（非 subproject）
+```
+
+## 关键入口 / 核心模块
+- backend：`uvicorn app.main:app`（backend/ 下运行，端口 8000；需先起 PG/Redis docker compose）；`app/api/v1/router.py` 注册 api_router；`app/startup.py` 播种默认人设/提示词
+- frontend：`app/page.tsx` 入口（有 JWT 进对话界面）；`components/AuthForm.tsx` 登录注册；`components/ChatApp.tsx` 主界面；`lib/api.ts` REST+SSE 客户端；`lib/sse.ts` SSE 流解析
+- 对话协议：POST `/api/v1/conversations/{id}/messages` 返回 SSE（start/delta/done/error）
+- 主动呼唤：`GET /proactive/invitations?status=pending`；TTS：`POST /tts/synthesize`、`/tts/stream`
+
+## 运行与预览
+- 根 `.coze` 为平台入口，`[dev]`（scripts/preview_*.sh）启 frontend 预览（端口从 .preview 读，固定 5000）；frontend 需 `pnpm install`
+- 后端依赖 PostgreSQL + Redis（docker compose，沙箱无 docker 时无法起全链路）；LLM 对话需厂商 API Key（.env 的 ZHIPU/DEEPSEEK/DASHSCOPE/OPENAI）
+- backend/desktop 为 preview disabled（后端需基础依赖、桌面端为 Electron GUI）；mobile 为 web 类型（vite dev 浏览器可预览，但初始化主预览由 frontend 承担）
+
+## 用户偏好与长期约束
+- Node 子项目统一 pnpm（存量有 npm 的 package-lock.json，迁移方案与用户确认后处理）
+- 端口约束：预览对外只暴露 5000；9000 为系统保留禁用；不 kill 9000
+- 前端调用后端地址走 `NEXT_PUBLIC_API_BASE`（.env 环境变量），代码不硬编码域名/IP
+
+## 常见问题和预防
+- 前端 401：JWT 过期统一登出（lib/api.ts 处理）；后端未起时预览可渲染登录页但登录/对话不可用
+- L3 向量记忆需智谱/阿里 embedding Key；只配 DeepSeek/OpenAI 时自动降级关闭向量记忆
+- static export（frontend `output: "export"`）：`next dev` 不受影响，生产由静态服务器托管 out/

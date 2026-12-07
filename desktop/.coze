@@ -1,0 +1,8 @@
+[project]
+sub_id = "326ae295"
+name = "desktop"
+requires = ["nodejs-24"]
+project_type = ""
+
+[preview]
+preview_enable = "disabled"

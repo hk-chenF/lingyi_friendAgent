@@ -1,0 +1,8 @@
+[project]
+sub_id = "72209788"
+name = "backend"
+requires = ["python3.12"]
+project_type = "backend"
+
+[preview]
+preview_enable = "disabled"

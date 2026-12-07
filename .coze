@@ -1,0 +1,25 @@
+[project]
+sub_id = "bf5e9a47"
+name = "ai-companion"
+requires = ["nodejs-24"]
+project_type = "web"
+version = "0.1.9"
+entrypoint = "frontend/out/index.html"
+
+[preview]
+preview_enable = "enabled"
+
+[dev]
+build = ["bash", "scripts/preview_build.sh"]
+run = ["bash", "scripts/preview_run.sh"]
+
+[deploy]
+build = ["bash", "scripts/deploy_build.sh"]
+run = ["bash", "scripts/deploy_run.sh"]
+
+[deploy.profile]
+kind = "service"
+flavor = "web"
+
+[subprojects]
+path = ["backend", "frontend", "desktop", "mobile"]

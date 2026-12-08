@@ -27,7 +27,7 @@ AI 伴侣平台（ai-companion / 产品名「零一」）：跨平台、跨设�
 - 对话协议：POST `/api/v1/conversations/{id}/messages` 返回 SSE（start/delta/done/error）
 - 主动呼唤：`GET /proactive/invitations?status=pending`；TTS：`POST /tts/synthesize`、`/tts/stream`
 - 语音识别（语音对话输入）：`POST /asr/transcribe`（multipart `file`=WAV，返回 `{"text"}`）；后端 `app/asr/` 走百炼 Paraformer **WebSocket 实时识别 API**（`wss://dashscope.aliyuncs.com/api-ws/v1/inference`，paraformer-realtime-v2，run-task→二进制音频→finish-task，sentence_end=true 拼接最终文本），复用 DASHSCOPE_API_KEY（`APP_ASR_API_KEY` 可覆盖）。注意：百炼 OpenAI 兼容模式**没有** `audio/transcriptions` 端点（404），不要走该路径；非 PCM WAV 输入由镜像内 ffmpeg 兜底转码
-- 语音对话两端口径：`desktop/src/lib/asr.ts` 与 `mobile/src/lib/asr.ts` 镜像——`startRecording()`（MediaRecorder，webm 优先）→ 停止后经 AudioContext 统一转 16kHz 16bit 单声道 WAV → `transcribeAudio()` 上传 → 识别成功即 `sendMessage()` 自动发送；Android 需 RECORD_AUDIO 运行时权限（MainActivity 已桥接 WebView getUserMedia）
+- 语音对话两端口径：`desktop/src/lib/asr.ts` 与 `mobile/src/lib/asr.ts` 镜像——`startRecording()`（MediaRecorder，webm 优先）→ 停止后经 AudioContext 统一转 16kHz 16bit 单声道 WAV → `transcribeAudio()` 上传 → 识别成功即 `sendMessage()` 自动发送；Android 由 Capacitor 7 内置 `BridgeWebChromeClient.onPermissionRequest` 自动申请 RECORD_AUDIO 并放行（**不要在 MainActivity 覆写 WebChromeClient**），`asr.ts` 对 getUserMedia 失败做了文案映射（NotAllowedError=权限被拒 / NotReadableError=设备占用）
 
 ## 运行与预览
 - 根 `.coze` 为平台入口，`[dev]`（scripts/preview_*.sh）启 frontend 预览（端口从 .preview 读，固定 5000）；frontend 需 `pnpm install`
@@ -48,8 +48,9 @@ AI 伴侣平台（ai-companion / 产品名「零一」）：跨平台、跨设�
 ## 移动端 APK 打包与分发
 - **构建环境**（沙箱已装）：JDK 21（`/usr/lib/jvm/java-21-openjdk-amd64`，Capacitor 7 要求 21）+ Android SDK `/opt/android-sdk`（cmdline-tools/platforms;android-35/build-tools;34.0.0、35.0.0）
 - **打包命令**：`mobile/` 下 `VITE_API_BASE=http://47.117.152.252:8000 npm run build` → `npx cap sync android` → `JAVA_HOME=… ANDROID_HOME=/opt/android-sdk gradlew -p mobile/android assembleDebug`；产物 `mobile/android/app/build/outputs/apk/debug/app-debug.apk`
+- **沙箱重置后需重装构建环境**（/usr/lib/jvm、/opt/android-sdk、sshpass 会被清，工作区文件不受影响）：`apt-get install openjdk-21-jdk-headless sshpass` → 腾讯镜像下 `commandlinetools-linux-11076708_latest.zip` 解到 `/opt/android-sdk/cmdline-tools/latest` → `sdkmanager --licenses` + `--install "platform-tools" "platforms;android-35" "build-tools;34.0.0" "build-tools;35.0.0"`
 - **覆盖升级机制**：Android 安装器对同包名（com.aicompanion.mobile）同签名 APK 自动覆盖安装并保留数据；前提是签名一致 + versionCode 不降级。签名已固化：`mobile/android/app/debug.keystore` 入库（.gitignore 加了 `!app/debug.keystore` 例外，口令为 Android 公开标准值 android，build.gradle 显式 signingConfigs.debug 指向它）——今后每次打包签名一致，互相覆盖升级；若手机装过其他签名的包需卸载重装一次。发版需递增 `app/build.gradle` 的 versionCode/versionName
-- **分发渠道**：APK 复制到 `frontend/public/downloads/`，预览地址 `/downloads/…` 可下载；公网直链 `http://47.117.152.252/downloads/lingyi-mobile-v1.1.apk` 已生效（2026-12-08 上传，versionCode=2/签名 AECD310F…）。沙箱装了 sshpass，凭据由用户提供后可直连服务器部署
+- **分发渠道**：APK 复制到 `frontend/public/downloads/`，预览地址 `/downloads/…` 可下载；公网直链 `http://47.117.152.252/downloads/lingyi-mobile-v1.2.apk` 已生效（2026-12-08 上传，versionCode=3/签名 AECD310F…，v1.1 已下架）。沙箱装了 sshpass，凭据由用户提供后可直连服务器部署
 - **服务器部署流程（ASR/后端更新）**：`tar czf /tmp/backend-deploy.tgz --exclude=… backend` → scp 到服务器 → `cd /opt/ai-companion && tar xzf` 解包覆盖 → `docker compose --profile full up -d --build app`（1.7G 内存机器构建约 5-8 分钟，requirements 变更会重跑 pip 层；未变则几十秒）；服务器 .env 的 APP_CORS_ORIGINS 已含 `http://localhost`（APK WebView 来源，勿删）；端到端回环验证可用 e2e_probe 测试账号（TTS 合成→ASR 识别）
 
 ## 用户偏好与长期约束
@@ -64,5 +65,5 @@ AI 伴侣平台（ai-companion / 产品名「零一」）：跨平台、跨设�
 - L3 向量记忆需智谱/阿里 embedding Key；只配 DeepSeek/OpenAI 时自动降级关闭向量记忆
 - static export（frontend `output: "export"`）：`next dev` 不受影响，生产由静态服务器托管 out/
 - 语音识别 503「语音识别未配置」= 后端 .env 缺 DASHSCOPE_API_KEY（或 APP_ASR_API_KEY），只影响语音输入，文字对话与朗读不受影响
-- Android WebView 的 getUserMedia 需要 RECORD_AUDIO 权限（Manifest 已声明 + MainActivity 桥接 onPermissionRequest）；首次点「🎤 语音」会弹系统麦克风授权，拒绝后无法录音
+- Android WebView 的 getUserMedia 需要 **RECORD_AUDIO + MODIFY_AUDIO_SETTINGS** 双权限：RECORD_AUDIO 是运行时权限（Capacitor 首次录音自动弹窗），MODIFY_AUDIO_SETTINGS 是 normal 权限必须 Manifest 声明，**缺失时报 "could not start audio source"**（v1.1 修复此问题 → v1.2）；首次点「🎤 语音」会弹系统麦克风授权，拒绝后无法录音，拒绝勾选「不再询问」时需去系统设置手动开启
 - Electron 未设 permissionRequestHandler 时默认放行渲染进程麦克风；iOS/旧内核 WebView 不支持 webm 解码时 `blobToWav` 抛错降级原样上传，识别由上游尽力而为

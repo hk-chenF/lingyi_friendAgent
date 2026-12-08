@@ -58,7 +58,23 @@ export async function startRecording(): Promise<RecordingSession> {
   if (!isVoiceInputSupported()) {
     throw new Error("当前环境不支持录音（需浏览器麦克风权限）");
   }
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  let stream: MediaStream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (exc) {
+    // getUserMedia 失败根因映射（NotAllowedError=权限被拒，NotReadableError=设备占用）
+    const name = (exc as DOMException)?.name;
+    if (name === "NotAllowedError") {
+      throw new Error("麦克风权限被拒绝：请在系统设置中允许本应用使用麦克风后重试");
+    }
+    if (name === "NotReadableError") {
+      throw new Error("麦克风被其他应用占用，请关闭占用麦克风的软件后重试");
+    }
+    if (name === "NotFoundError" || name === "OverconstrainedError") {
+      throw new Error("未检测到可用麦克风设备");
+    }
+    throw exc;
+  }
   let recorder: MediaRecorder;
   const mime = pickMimeType();
   try {

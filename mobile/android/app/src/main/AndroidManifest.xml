@@ -62,7 +62,11 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 语音对话录音：RECORD_AUDIO 为运行时权限（Capacitor 自动弹窗申请）；
+         MODIFY_AUDIO_SETTINGS 为 normal 权限，Chromium 在 WebView 打开音频源必需，
+         缺失时报 "could not start audio source" -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />

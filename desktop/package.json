@@ -1,7 +1,7 @@
 {
   "name": "ai-companion-desktop",
   "productName": "零一 · AI Companion",
-  "version": "0.1.0",
+  "version": "1.2.1",
   "private": true,
   "description": "AI 伴侣桌面端(Electron + React,瘦客户端:REST + SSE,方案文档 §2)",
   "main": "electron/main.cjs",

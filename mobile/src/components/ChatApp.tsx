@@ -29,6 +29,8 @@ import {
 
 /** 主动呼唤轮询间隔(方案文档 §3;服务端不推送,靠增量同步) */
 const POLL_INTERVAL_MS = 30_000;
+// 构建时由 vite.config define 注入（来源 package.json version）
+const APP_VERSION = (import.meta.env.VITE_APP_VERSION ?? "") as string;
 
 export default function ChatApp({
   token,
@@ -540,6 +542,10 @@ export default function ChatApp({
             );
           })}
         </div>
+
+        <p className="mt-auto border-t border-neutral-200 px-4 py-2 text-[11px] text-neutral-400 dark:border-neutral-800 dark:text-neutral-500">
+          零一 {APP_VERSION ? `v${APP_VERSION}` : "dev"}
+        </p>
       </aside>
 
       {/* ── 主区：当前会话 ── */}

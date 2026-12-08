@@ -32,6 +32,17 @@ AI 伴侣平台（ai-companion / 产品名「零一」）：跨平台、跨设�
 - 后端依赖 PostgreSQL + Redis（docker compose，沙箱无 docker 时无法起全链路）；LLM 对话需厂商 API Key（.env 的 ZHIPU/DEEPSEEK/DASHSCOPE/OPENAI）
 - backend/desktop 为 preview disabled（后端需基础依赖、桌面端为 Electron GUI）；mobile 为 web 类型（vite dev 浏览器可预览，但初始化主预览由 frontend 承担）
 
+## 生产服务器（用户自建，阿里云）
+- **地址**：`47.117.152.252`（阿里云 ECS，CentOS 7，1.7G 内存；SSH root@47.117.152.252:22，凭据在 `~/.ssh`/沙箱外，不入版本库）
+- **部署方式**：`/opt/ai-companion/` 下 Docker Compose 三服务 + 独立 nginx 容器（`docker run` 方式、restart=unless-stopped，非 compose 管理）
+  - `ai-companion-app`：uvicorn 后端，`-p 8000:8000` 公网映射，绑定 .env 配置
+  - `ai-companion-postgres`：pgvector/pg17，仅 `127.0.0.1:5432`
+  - `ai-companion-redis`：redis:8-alpine，仅 `127.0.0.1:6379`
+  - `ai-companion-web`：nginx:stable，`-p 80:80` 公网映射，挂载 `/opt/ai-companion/out -> /usr/share/nginx/html`（前端静态产物）
+- **服务入口**：公网 `http://47.117.152.252`（前端，title AI Companion）、`http://47.117.152.252:8000/docs`（后端 OpenAPI，均公网 200 可达）
+- **.env 键位**：APP_JWT_SECRET / CORS（已含 `http://47.117.152.252`）/ APP_DEFAULT_MODEL=deepseek-chat / LLM Key（ZHIPU/DEEPSEEK/DASHSCOPE/OPENAI_API_KEY）/ APP_TTS_*；日志显示有大量 "Invalid HTTP request" WARNING（外部扫描或 nginx 探测 8000 端口所致，不影响服务）
+- **前端出更新流程**：本地 frontend `next build`（output: export）→ 将 `frontend/out/*` 同步到服务器 `/opt/ai-companion/out/` → nginx 无需重启（静态文件直接生效）
+
 ## 用户偏好与长期约束
 - **项目总规则：不引入 coze 依赖**：写代码、做方案时不得添加任何 coze（Coze CLI / SDK / 平台组件 / 环境变量）依赖到业务代码、运行链路或依赖清单中；项目产物必须脱离平台后仍可独立开发、构建、运行。coze 相关内容仅允许存在于平台专属层（根 .coze / .preview / scripts/ 预览部署包装脚本），且不影响项目本身的运行
 - Node 子项目统一 pnpm（存量有 npm 的 package-lock.json，迁移方案与用户确认后处理）

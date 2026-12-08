@@ -44,7 +44,6 @@ async def transcribe_audio(
         text = await transcriber.transcribe(
             audio,
             filename=file.filename or "speech.wav",
-            content_type=file.content_type or "audio/wav",
         )
     except RuntimeError as exc:  # 上游 4xx/5xx、空文本
         logger.warning("asr_failed", user=str(user_id), error=str(exc))

@@ -90,8 +90,8 @@ class Settings(BaseSettings):
     # 未配置时 POST /asr/transcribe 返回 503（文字对话不受影响）。
     # 客户端统一把录音转成 16kHz 16bit 单声道 WAV 后整段上传，前端/后端无需流式
     asr_api_key: str | None = None  # 可选覆盖键；缺省回退 dashscope_api_key
-    asr_endpoint: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
-    asr_model: str = "qwen3-asr-flash"  # 整段识别模型，单次最长约 4 分钟音频
+    asr_endpoint: str = "wss://dashscope.aliyuncs.com/api-ws/v1/inference"
+    asr_model: str = "paraformer-realtime-v2"  # WS 实时识别，支持任意采样率
 
     # ── 厂商 API Key（无 APP_ 前缀，沿用各平台惯用变量名）──
     deepseek_api_key: str | None = Field(default=None, validation_alias="DEEPSEEK_API_KEY")

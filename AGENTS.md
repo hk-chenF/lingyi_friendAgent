@@ -26,7 +26,7 @@ AI 伴侣平台（ai-companion / 产品名「零一」）：跨平台、跨设�
 - frontend：`app/page.tsx` 入口（有 JWT 进对话界面）；`components/AuthForm.tsx` 登录注册；`components/ChatApp.tsx` 主界面；`lib/api.ts` REST+SSE 客户端；`lib/sse.ts` SSE 流解析
 - 对话协议：POST `/api/v1/conversations/{id}/messages` 返回 SSE（start/delta/done/error）
 - 主动呼唤：`GET /proactive/invitations?status=pending`；TTS：`POST /tts/synthesize`、`/tts/stream`
-- 语音识别（语音对话输入）：`POST /asr/transcribe`（multipart `file`=WAV，返回 `{"text"}`）；后端 `app/asr/` 走百炼 OpenAI 兼容 `compatible-mode/v1/audio/transcriptions`（qwen3-asr-flash），复用 DASHSCOPE_API_KEY（`APP_ASR_API_KEY` 可覆盖）
+- 语音识别（语音对话输入）：`POST /asr/transcribe`（multipart `file`=WAV，返回 `{"text"}`）；后端 `app/asr/` 走百炼 Paraformer **WebSocket 实时识别 API**（`wss://dashscope.aliyuncs.com/api-ws/v1/inference`，paraformer-realtime-v2，run-task→二进制音频→finish-task，sentence_end=true 拼接最终文本），复用 DASHSCOPE_API_KEY（`APP_ASR_API_KEY` 可覆盖）。注意：百炼 OpenAI 兼容模式**没有** `audio/transcriptions` 端点（404），不要走该路径；非 PCM WAV 输入由镜像内 ffmpeg 兜底转码
 - 语音对话两端口径：`desktop/src/lib/asr.ts` 与 `mobile/src/lib/asr.ts` 镜像——`startRecording()`（MediaRecorder，webm 优先）→ 停止后经 AudioContext 统一转 16kHz 16bit 单声道 WAV → `transcribeAudio()` 上传 → 识别成功即 `sendMessage()` 自动发送；Android 需 RECORD_AUDIO 运行时权限（MainActivity 已桥接 WebView getUserMedia）
 
 ## 运行与预览
@@ -49,7 +49,8 @@ AI 伴侣平台（ai-companion / 产品名「零一」）：跨平台、跨设�
 - **构建环境**（沙箱已装）：JDK 21（`/usr/lib/jvm/java-21-openjdk-amd64`，Capacitor 7 要求 21）+ Android SDK `/opt/android-sdk`（cmdline-tools/platforms;android-35/build-tools;34.0.0、35.0.0）
 - **打包命令**：`mobile/` 下 `VITE_API_BASE=http://47.117.152.252:8000 npm run build` → `npx cap sync android` → `JAVA_HOME=… ANDROID_HOME=/opt/android-sdk gradlew -p mobile/android assembleDebug`；产物 `mobile/android/app/build/outputs/apk/debug/app-debug.apk`
 - **覆盖升级机制**：Android 安装器对同包名（com.aicompanion.mobile）同签名 APK 自动覆盖安装并保留数据；前提是签名一致 + versionCode 不降级。签名已固化：`mobile/android/app/debug.keystore` 入库（.gitignore 加了 `!app/debug.keystore` 例外，口令为 Android 公开标准值 android，build.gradle 显式 signingConfigs.debug 指向它）——今后每次打包签名一致，互相覆盖升级；若手机装过其他签名的包需卸载重装一次。发版需递增 `app/build.gradle` 的 versionCode/versionName
-- **分发渠道**：APK 复制到 `frontend/public/downloads/`（当前 `lingyi-mobile-v1.1.apk`），预览地址 `/downloads/…` 可下载；frontend 部署到服务器后公网直链 `http://47.117.152.252/downloads/…` 同样生效。当前服务器部署（ASR 后端 + APK 上传）阻塞于沙箱无 SSH 凭据，待用户提供
+- **分发渠道**：APK 复制到 `frontend/public/downloads/`，预览地址 `/downloads/…` 可下载；公网直链 `http://47.117.152.252/downloads/lingyi-mobile-v1.1.apk` 已生效（2026-12-08 上传，versionCode=2/签名 AECD310F…）。沙箱装了 sshpass，凭据由用户提供后可直连服务器部署
+- **服务器部署流程（ASR/后端更新）**：`tar czf /tmp/backend-deploy.tgz --exclude=… backend` → scp 到服务器 → `cd /opt/ai-companion && tar xzf` 解包覆盖 → `docker compose --profile full up -d --build app`（1.7G 内存机器构建约 5-8 分钟，requirements 变更会重跑 pip 层；未变则几十秒）；服务器 .env 的 APP_CORS_ORIGINS 已含 `http://localhost`（APK WebView 来源，勿删）；端到端回环验证可用 e2e_probe 测试账号（TTS 合成→ASR 识别）
 
 ## 用户偏好与长期约束
 - **项目总规则：不引入 coze 依赖**：写代码、做方案时不得添加任何 coze（Coze CLI / SDK / 平台组件 / 环境变量）依赖到业务代码、运行链路或依赖清单中；项目产物必须脱离平台后仍可独立开发、构建、运行。coze 相关内容仅允许存在于平台专属层（根 .coze / .preview / scripts/ 预览部署包装脚本），且不影响项目本身的运行

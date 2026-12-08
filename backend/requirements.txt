@@ -20,6 +20,7 @@ sse-starlette==3.6.0
 
 # TTS 合成上游调用（app/tts/synthesizer.py 走 SSE 流式聚合；litellm 亦传递依赖此包）
 httpx==0.28.1
+websockets==14.2
 
 # 缓存 / 后续任务队列（一期仅连接验证，任务用进程内队列）
 redis==8.1.0

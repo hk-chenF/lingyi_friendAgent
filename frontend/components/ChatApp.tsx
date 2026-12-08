@@ -4,8 +4,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Virtuoso } from "react-virtuoso";
 
 import MessageBubble from "@/components/MessageBubble";
+import QRCode from "qrcode";
 import {
   ApiError,
+  APK_FILENAME,
   archiveConversation,
   createConversation,
   deleteConversation,
@@ -51,8 +53,23 @@ export default function ChatApp({
   // 主动呼唤 pending 列表：进入呼唤会话时朗读问候用（区别于通知用的 seenInvitationIds）
   const [pendingInvitations, setPendingInvitations] = useState<ProactiveInvitation[]>([]);
   const spokenInvitationIds = useRef<Set<string>>(new Set());
+  // 手机版下载栏：二维码 + APK 直链（APK 与 web 站同源，nginx /downloads/ 静态托管）
+  const [qrOpen, setQrOpen] = useState(false);
+  const [apkUrl, setApkUrl] = useState("");
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const streaming = streamText !== null;
   const streamingRef = useRef(false);
+
+  // APK 直链基于当前站点 origin（同 nginx /downloads/），不硬编码域名
+  useEffect(() => {
+    setApkUrl(`${window.location.origin}/downloads/${APK_FILENAME}`);
+  }, []);
+  useEffect(() => {
+    if (!qrOpen || !apkUrl) return;
+    QRCode.toDataURL(apkUrl, { width: 220, margin: 1 })
+      .then(setQrDataUrl)
+      .catch(() => setQrDataUrl(null));
+  }, [qrOpen, apkUrl]);
   // 流式朗读会话：文字流增量喂给它分句合成，语音与文字同步（voice.ts）
   const speechSessionRef = useRef<StreamSpeechSession | null>(null);
 
@@ -431,6 +448,57 @@ export default function ChatApp({
               </div>
             );
           })}
+        </div>
+        {/* ── 手机版下载栏 ── */}
+        <div className="border-t border-neutral-200 px-3 py-2 dark:border-neutral-800">
+          <button
+            type="button"
+            onClick={() => setQrOpen(true)}
+            className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm text-neutral-600 transition-colors hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
+          >
+            <span>📱 手机版下载</span>
+            <span className="text-[11px] text-neutral-400">v1.2.1</span>
+          </button>
+          {qrOpen && (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+              onClick={() => setQrOpen(false)}
+            >
+              <div
+                className="w-[280px] rounded-2xl bg-white p-5 text-center shadow-xl dark:bg-neutral-900"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <h3 className="text-base font-semibold text-neutral-800 dark:text-neutral-100">
+                  下载「零一」手机版
+                </h3>
+                <div className="mt-4 flex h-[220px] items-center justify-center">
+                  {qrDataUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={qrDataUrl} alt="扫码下载 APK" className="h-[220px] w-[220px]" />
+                  ) : (
+                    <p className="text-xs text-neutral-400">
+                      {apkUrl ? "生成二维码…" : "二维码生成失败，请用下方链接下载"}
+                    </p>
+                  )}
+                </div>
+                <p className="mt-3 break-all text-[11px] leading-4 text-neutral-400">{apkUrl}</p>
+                <a
+                  href={apkUrl}
+                  download
+                  className="mt-4 block rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+                >
+                  直接下载 APK
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setQrOpen(false)}
+                  className="mt-2 w-full rounded-lg px-4 py-2 text-xs text-neutral-500 transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                >
+                  关闭
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </aside>
 

@@ -43,7 +43,7 @@ AI 伴侣平台（ai-companion / 产品名「零一」）：跨平台、跨设�
   - `ai-companion-web`：nginx:stable，`-p 80:80` 公网映射，挂载 `/opt/ai-companion/out -> /usr/share/nginx/html`（前端静态产物）
 - **服务入口**：公网 `http://47.117.152.252`（前端，title AI Companion）、`http://47.117.152.252:8000/docs`（后端 OpenAPI，均公网 200 可达）
 - **.env 键位**：APP_JWT_SECRET / CORS（已含 `http://47.117.152.252`）/ APP_DEFAULT_MODEL=deepseek-chat / LLM Key（ZHIPU/DEEPSEEK/DASHSCOPE/OPENAI_API_KEY）/ APP_TTS_* / APP_ASR_ENDPOINT、APP_ASR_MODEL（ASR 复用 DASHSCOPE_API_KEY，可选 APP_ASR_API_KEY 覆盖）；日志显示有大量 "Invalid HTTP request" WARNING（外部扫描或 nginx 探测 8000 端口所致，不影响服务）
-- **前端出更新流程**：本地 frontend `next build`（output: export）→ 将 `frontend/out/*` 同步到服务器 `/opt/ai-companion/out/` → nginx 无需重启（静态文件直接生效）
+- **前端出更新流程**：本地 frontend `NEXT_PUBLIC_API_BASE=http://47.117.152.252:8000 pnpm build`（output: export；**必须显式指定**——frontend/.env 的 `NEXT_PUBLIC_API_BASE=http://127.0.0.1:8000` 仅供本地 dev，next build 会把 .env 值静态注入生产 JS，漏指定会导致公网页面登录请求打到用户本机 127.0.0.1 而报错）→ 部署前 `grep -r "127.0.0.1:8000" out/_next/static/chunks/` 应无结果 → 将 `frontend/out/*` 同步到服务器 `/opt/ai-companion/out/` → nginx 无需重启（静态文件直接生效）
 
 ## 移动端 APK 打包与分发
 - **构建环境**（沙箱已装）：JDK 21（`/usr/lib/jvm/java-21-openjdk-amd64`，Capacitor 7 要求 21）+ Android SDK `/opt/android-sdk`（cmdline-tools/platforms;android-35/build-tools;34.0.0、35.0.0）

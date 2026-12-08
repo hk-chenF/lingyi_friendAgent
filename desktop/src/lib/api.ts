@@ -198,6 +198,29 @@ function base64ToBytes(b64: string): Uint8Array {
   return bytes;
 }
 
+/** 整段识别：上传 WAV（16kHz 16bit 单声道，见 lib/asr.ts），返回识别文字。
+ * 契约见后端 endpoints/asr.py。 */
+export async function transcribeAudio(token: string, audio: Blob): Promise<string> {
+  const form = new FormData();
+  form.append("file", audio, "speech.wav");
+  const response = await fetch(`${API_ROOT}/asr/transcribe`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+    body: form,
+  });
+  if (!response.ok) {
+    let detail = `语音识别失败（HTTP ${response.status}）`;
+    try {
+      const payload = (await response.json()) as { detail?: string };
+      if (payload?.detail) detail = String(payload.detail);
+    } catch {
+      // 非 JSON 错误体，保留默认文案
+    }
+    throw new ApiError(response.status, detail);
+  }
+  return ((await response.json()) as { text?: string }).text ?? "";
+}
+
 /** 流式合成（voice.ts 分句泵用）：每句 POST /tts/stream，
  * audio 事件的 base64 块解码后逐块回调；done 结束，error 抛 ApiError。
  * 契约见后端 endpoints/tts.py。 */

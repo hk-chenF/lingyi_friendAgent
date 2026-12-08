@@ -1,5 +1,5 @@
 ## 项目概述
-AI 伴侣平台（ai-companion / 产品名「零一」）：跨平台、跨设备的 AI 伴侣，Web / 桌面 / 移动 / 后端共享同一套对话能力。核心特色：人设对话（SSE 流式）、L1-L4 分层记忆（向量 RAG）、主动呼唤调度（时间窗发呼）、TTS 按句流式朗读。
+AI 伴侣平台（ai-companion / 产品名「零一」）：跨平台、跨设备的 AI 伴侣，Web / 桌面 / 移动 / 后端共享同一套对话能力。核心特色：人设对话（SSE 流式）、L1-L4 分层记忆（向量 RAG）、主动呼唤调度（时间窗发呼）、TTS 按句流式朗读、语音对话（桌面端/移动端麦克风录音 → ASR 识别 → 自动发送 → 流式回答并朗读）。
 
 ## 技术栈
 - backend：Python 3.12 + FastAPI 0.162 / SQLAlchemy 2.0(async) + Alembic + LiteLLM(内嵌) + PostgreSQL 17(pgvector) + Redis 8；依赖用 pip + venv（requirements.txt）
@@ -26,10 +26,12 @@ AI 伴侣平台（ai-companion / 产品名「零一」）：跨平台、跨设�
 - frontend：`app/page.tsx` 入口（有 JWT 进对话界面）；`components/AuthForm.tsx` 登录注册；`components/ChatApp.tsx` 主界面；`lib/api.ts` REST+SSE 客户端；`lib/sse.ts` SSE 流解析
 - 对话协议：POST `/api/v1/conversations/{id}/messages` 返回 SSE（start/delta/done/error）
 - 主动呼唤：`GET /proactive/invitations?status=pending`；TTS：`POST /tts/synthesize`、`/tts/stream`
+- 语音识别（语音对话输入）：`POST /asr/transcribe`（multipart `file`=WAV，返回 `{"text"}`）；后端 `app/asr/` 走百炼 OpenAI 兼容 `compatible-mode/v1/audio/transcriptions`（qwen3-asr-flash），复用 DASHSCOPE_API_KEY（`APP_ASR_API_KEY` 可覆盖）
+- 语音对话两端口径：`desktop/src/lib/asr.ts` 与 `mobile/src/lib/asr.ts` 镜像——`startRecording()`（MediaRecorder，webm 优先）→ 停止后经 AudioContext 统一转 16kHz 16bit 单声道 WAV → `transcribeAudio()` 上传 → 识别成功即 `sendMessage()` 自动发送；Android 需 RECORD_AUDIO 运行时权限（MainActivity 已桥接 WebView getUserMedia）
 
 ## 运行与预览
 - 根 `.coze` 为平台入口，`[dev]`（scripts/preview_*.sh）启 frontend 预览（端口从 .preview 读，固定 5000）；frontend 需 `pnpm install`
-- 后端依赖 PostgreSQL + Redis（docker compose，沙箱无 docker 时无法起全链路）；LLM 对话需厂商 API Key（.env 的 ZHIPU/DEEPSEEK/DASHSCOPE/OPENAI）
+- 后端依赖 PostgreSQL + Redis（docker compose，沙箱无 docker 时无法起全链路）；LLM 对话需厂商 API Key（.env 的 ZHIPU/DEEPSEEK/DASHSCOPE/OPENAI）；语音对话另需 DASHSCOPE_API_KEY（TTS 用专属工作空间 Key，ASR 用标准 DASHSCOPE Key，两者不同，都见 config.py）
 - backend/desktop 为 preview disabled（后端需基础依赖、桌面端为 Electron GUI）；mobile 为 web 类型（vite dev 浏览器可预览，但初始化主预览由 frontend 承担）
 
 ## 生产服务器（用户自建，阿里云）
@@ -40,7 +42,7 @@ AI 伴侣平台（ai-companion / 产品名「零一」）：跨平台、跨设�
   - `ai-companion-redis`：redis:8-alpine，仅 `127.0.0.1:6379`
   - `ai-companion-web`：nginx:stable，`-p 80:80` 公网映射，挂载 `/opt/ai-companion/out -> /usr/share/nginx/html`（前端静态产物）
 - **服务入口**：公网 `http://47.117.152.252`（前端，title AI Companion）、`http://47.117.152.252:8000/docs`（后端 OpenAPI，均公网 200 可达）
-- **.env 键位**：APP_JWT_SECRET / CORS（已含 `http://47.117.152.252`）/ APP_DEFAULT_MODEL=deepseek-chat / LLM Key（ZHIPU/DEEPSEEK/DASHSCOPE/OPENAI_API_KEY）/ APP_TTS_*；日志显示有大量 "Invalid HTTP request" WARNING（外部扫描或 nginx 探测 8000 端口所致，不影响服务）
+- **.env 键位**：APP_JWT_SECRET / CORS（已含 `http://47.117.152.252`）/ APP_DEFAULT_MODEL=deepseek-chat / LLM Key（ZHIPU/DEEPSEEK/DASHSCOPE/OPENAI_API_KEY）/ APP_TTS_* / APP_ASR_ENDPOINT、APP_ASR_MODEL（ASR 复用 DASHSCOPE_API_KEY，可选 APP_ASR_API_KEY 覆盖）；日志显示有大量 "Invalid HTTP request" WARNING（外部扫描或 nginx 探测 8000 端口所致，不影响服务）
 - **前端出更新流程**：本地 frontend `next build`（output: export）→ 将 `frontend/out/*` 同步到服务器 `/opt/ai-companion/out/` → nginx 无需重启（静态文件直接生效）
 
 ## 用户偏好与长期约束
@@ -54,3 +56,6 @@ AI 伴侣平台（ai-companion / 产品名「零一」）：跨平台、跨设�
 - 前端 401：JWT 过期统一登出（lib/api.ts 处理）；后端未起时预览可渲染登录页但登录/对话不可用
 - L3 向量记忆需智谱/阿里 embedding Key；只配 DeepSeek/OpenAI 时自动降级关闭向量记忆
 - static export（frontend `output: "export"`）：`next dev` 不受影响，生产由静态服务器托管 out/
+- 语音识别 503「语音识别未配置」= 后端 .env 缺 DASHSCOPE_API_KEY（或 APP_ASR_API_KEY），只影响语音输入，文字对话与朗读不受影响
+- Android WebView 的 getUserMedia 需要 RECORD_AUDIO 权限（Manifest 已声明 + MainActivity 桥接 onPermissionRequest）；首次点「🎤 语音」会弹系统麦克风授权，拒绝后无法录音
+- Electron 未设 permissionRequestHandler 时默认放行渲染进程麦克风；iOS/旧内核 WebView 不支持 webm 解码时 `blobToWav` 抛错降级原样上传，识别由上游尽力而为

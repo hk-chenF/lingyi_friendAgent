@@ -85,6 +85,14 @@ class Settings(BaseSettings):
     # 天生语速偏慢，>1 提速到日常说话节奏；1.0 = 关闭。ffmpeg 缺失时自动跳过并告警
     tts_speed: float = 1.0
 
+    # ── ASR 语音识别（语音对话输入，百炼 OpenAI 兼容 audio/transcriptions）──
+    # 复用 DASHSCOPE_API_KEY（与 TTS 专属工作空间 Key 是两把不同的 Key）；
+    # 未配置时 POST /asr/transcribe 返回 503（文字对话不受影响）。
+    # 客户端统一把录音转成 16kHz 16bit 单声道 WAV 后整段上传，前端/后端无需流式
+    asr_api_key: str | None = None  # 可选覆盖键；缺省回退 dashscope_api_key
+    asr_endpoint: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+    asr_model: str = "qwen3-asr-flash"  # 整段识别模型，单次最长约 4 分钟音频
+
     # ── 厂商 API Key（无 APP_ 前缀，沿用各平台惯用变量名）──
     deepseek_api_key: str | None = Field(default=None, validation_alias="DEEPSEEK_API_KEY")
     zhipu_api_key: str | None = Field(default=None, validation_alias="ZHIPU_API_KEY")

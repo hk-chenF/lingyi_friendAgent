@@ -13,7 +13,9 @@ import {
   fetchPendingInvitations,
   fetchPersonas,
   streamMessage,
+  transcribeAudio,
 } from "@/lib/api";
+import { startRecording, type RecordingSession } from "@/lib/asr";
 import { isNativeApp, startMonitor, stopMonitor, updateMonitor } from "@/lib/native";
 import type { Conversation, Message, Persona, ProactiveInvitation } from "@/lib/types";
 import {
@@ -48,6 +50,13 @@ export default function ChatApp({
   const [voiceOn, setVoiceOn] = useState<boolean>(getVoiceEnabled); // 语音朗读开关（localStorage 持久化）
   const voiceOnRef = useRef(voiceOn);
   voiceOnRef.current = voiceOn;
+  // 语音对话输入：recording 非空 = 正在录音（含已录秒数）；asrBusy = 识别中
+  const [asrBusy, setAsrBusy] = useState(false);
+  const [recording, setRecording] = useState<{ seconds: number } | null>(null);
+  const recorderRef = useRef<RecordingSession | null>(null);
+  const micTimerRef = useRef<number | null>(null);
+  // 录音最长 240s（对齐后端识别模型时长上限），到点自动收声
+  const MAX_RECORD_SECONDS = 240;
   const [drawerOpen, setDrawerOpen] = useState(false); // 手机抽屉侧栏：默认收起，汉堡按钮滑出
   // 主动呼唤 pending 列表：进入呼唤会话时朗读问候用（区别于通知用的 seenInvitationIds）
   const [pendingInvitations, setPendingInvitations] = useState<ProactiveInvitation[]>([]);
@@ -297,8 +306,77 @@ export default function ChatApp({
     setVoiceEnabled(next); // 关闭时内部会 stopSpeaking()，在途合成一并作废
   }
 
-  async function handleSend() {
+  // ── 语音对话输入：点击开始录音，再点结束 → 识别 → 自动发送 ──
+
+  function handleMicCancel() {
+    if (micTimerRef.current !== null) {
+      window.clearInterval(micTimerRef.current);
+      micTimerRef.current = null;
+    }
+    recorderRef.current?.cancel();
+    recorderRef.current = null;
+    setRecording(null);
+  }
+
+  async function handleMicStart() {
+    if (!activeId || streamingRef.current || asrBusy) return;
+    try {
+      recorderRef.current = await startRecording();
+    } catch (exc) {
+      setStreamError(exc instanceof Error ? exc.message : "无法开始录音：请检查麦克风权限");
+      return;
+    }
+    const startAt = Date.now();
+    setRecording({ seconds: 0 });
+    micTimerRef.current = window.setInterval(() => {
+      const seconds = Math.floor((Date.now() - startAt) / 1000);
+      setRecording({ seconds });
+      if (seconds >= MAX_RECORD_SECONDS) void handleMicStop(); // 到点上限自动收声
+    }, 1000);
+  }
+
+  async function handleMicStop() {
+    if (micTimerRef.current !== null) {
+      window.clearInterval(micTimerRef.current);
+      micTimerRef.current = null;
+    }
+    const session = recorderRef.current;
+    recorderRef.current = null;
+    setRecording(null);
+    if (!session) return;
+    setAsrBusy(true);
+    try {
+      const audio = await session.stop();
+      if (!audio) return; // 无有效数据（开始即取消等）
+      const text = (await transcribeAudio(token, audio)).trim();
+      if (!text) {
+        setStreamError("没有听清，请再说一遍");
+        return;
+      }
+      await sendMessage(text); // 识别成功即自动发送，零一直接回答并朗读
+    } catch (exc) {
+      handleUnauthorized(exc);
+      setStreamError(exc instanceof Error ? exc.message : "语音识别失败");
+    } finally {
+      setAsrBusy(false);
+    }
+  }
+
+  // 组件卸载时（登出/退出）结束在途录音
+  useEffect(
+    () => () => {
+      handleMicCancel();
+    },
+    [],
+  );
+
+  function handleSend() {
     const content = draft.trim();
+    if (content) void sendMessage(content);
+  }
+
+  /** 发送一条消息（文字按钮 / 语音识别共用；流式回复 + 语音朗读） */
+  async function sendMessage(content: string) {
     if (!activeId || !content || streamingRef.current) return;
     setDraft("");
     setStreamError(null);
@@ -575,7 +653,43 @@ export default function ChatApp({
         )}
 
         <footer className="border-t border-neutral-200 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] dark:border-neutral-800">
-          <div className="mx-auto flex max-w-2xl items-end gap-3">
+          <div className="mx-auto flex max-w-2xl items-end gap-2">
+            {/* 语音对话输入：点一下开始录音，再说完了点一下结束 → 识别 → 自动发送 */}
+            <button
+              type="button"
+              onClick={() => (recording ? void handleMicStop() : void handleMicStart())}
+              onContextMenu={(e) => {
+                // 长按/右键 = 取消本次录音（误触时兜底）
+                if (recording) {
+                  e.preventDefault();
+                  handleMicCancel();
+                }
+              }}
+              disabled={(!activeId || streaming || asrBusy) && !recording}
+              title={
+                recording
+                  ? `正在听…再点一下结束并发送（右键/长按取消）`
+                  : asrBusy
+                    ? "正在识别…"
+                    : "语音对话：点一下开始录音，说完再点一下发送给零一"
+              }
+              className={`flex h-11 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-sm font-medium transition-colors disabled:opacity-40 ${
+                recording
+                  ? "border-red-500 bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-400"
+                  : "border-neutral-300 text-neutral-600 hover:border-neutral-400 dark:border-neutral-700 dark:text-neutral-300 dark:hover:border-neutral-500"
+              }`}
+            >
+              {asrBusy ? (
+                "识别中…"
+              ) : recording ? (
+                <>
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />
+                  {recording.seconds}s · 结束
+                </>
+              ) : (
+                "🎤 语音"
+              )}
+            </button>
             <textarea
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
@@ -594,7 +708,7 @@ export default function ChatApp({
             <button
               type="button"
               onClick={() => void handleSend()}
-              disabled={!activeId || streaming || !draft.trim()}
+              disabled={!activeId || streaming || asrBusy || recording !== null || !draft.trim()}
               className="h-11 rounded-xl bg-neutral-900 px-5 text-sm font-semibold text-white transition-opacity disabled:opacity-40 dark:bg-neutral-100 dark:text-neutral-900"
             >
               {streaming ? "回复中…" : "发送"}

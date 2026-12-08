@@ -53,9 +53,11 @@ captures/
 .idea/navEditor.xml
 
 # Keystore files
-# 签名私钥与明文口令不入库
+# 签名私钥与明文口令不入库；debug.keystore 例外：口令为 Android 公开标准值（android），
+# 固化入库保证各环境打包签名一致，覆盖升级（同签名覆盖安装）才不会冲突
 *.jks
 *.keystore
+!app/debug.keystore
 keystore.properties
 
 # External native build folder generated in Android Studio 2.2 and later

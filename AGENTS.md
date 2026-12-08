@@ -45,6 +45,12 @@ AI 伴侣平台（ai-companion / 产品名「零一」）：跨平台、跨设�
 - **.env 键位**：APP_JWT_SECRET / CORS（已含 `http://47.117.152.252`）/ APP_DEFAULT_MODEL=deepseek-chat / LLM Key（ZHIPU/DEEPSEEK/DASHSCOPE/OPENAI_API_KEY）/ APP_TTS_* / APP_ASR_ENDPOINT、APP_ASR_MODEL（ASR 复用 DASHSCOPE_API_KEY，可选 APP_ASR_API_KEY 覆盖）；日志显示有大量 "Invalid HTTP request" WARNING（外部扫描或 nginx 探测 8000 端口所致，不影响服务）
 - **前端出更新流程**：本地 frontend `next build`（output: export）→ 将 `frontend/out/*` 同步到服务器 `/opt/ai-companion/out/` → nginx 无需重启（静态文件直接生效）
 
+## 移动端 APK 打包与分发
+- **构建环境**（沙箱已装）：JDK 21（`/usr/lib/jvm/java-21-openjdk-amd64`，Capacitor 7 要求 21）+ Android SDK `/opt/android-sdk`（cmdline-tools/platforms;android-35/build-tools;34.0.0、35.0.0）
+- **打包命令**：`mobile/` 下 `VITE_API_BASE=http://47.117.152.252:8000 npm run build` → `npx cap sync android` → `JAVA_HOME=… ANDROID_HOME=/opt/android-sdk gradlew -p mobile/android assembleDebug`；产物 `mobile/android/app/build/outputs/apk/debug/app-debug.apk`
+- **覆盖升级机制**：Android 安装器对同包名（com.aicompanion.mobile）同签名 APK 自动覆盖安装并保留数据；前提是签名一致 + versionCode 不降级。签名已固化：`mobile/android/app/debug.keystore` 入库（.gitignore 加了 `!app/debug.keystore` 例外，口令为 Android 公开标准值 android，build.gradle 显式 signingConfigs.debug 指向它）——今后每次打包签名一致，互相覆盖升级；若手机装过其他签名的包需卸载重装一次。发版需递增 `app/build.gradle` 的 versionCode/versionName
+- **分发渠道**：APK 复制到 `frontend/public/downloads/`（当前 `lingyi-mobile-v1.1.apk`），预览地址 `/downloads/…` 可下载；frontend 部署到服务器后公网直链 `http://47.117.152.252/downloads/…` 同样生效。当前服务器部署（ASR 后端 + APK 上传）阻塞于沙箱无 SSH 凭据，待用户提供
+
 ## 用户偏好与长期约束
 - **项目总规则：不引入 coze 依赖**：写代码、做方案时不得添加任何 coze（Coze CLI / SDK / 平台组件 / 环境变量）依赖到业务代码、运行链路或依赖清单中；项目产物必须脱离平台后仍可独立开发、构建、运行。coze 相关内容仅允许存在于平台专属层（根 .coze / .preview / scripts/ 预览部署包装脚本），且不影响项目本身的运行
 - Node 子项目统一 pnpm（存量有 npm 的 package-lock.json，迁移方案与用户确认后处理）

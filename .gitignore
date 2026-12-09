@@ -33,3 +33,9 @@ Thumbs.db
 
 # ── 平台预览端口声明 ──
 .preview
+
+# ── 音源分离中间产物（voice-lab，可由 m4a + demucs 重新生成）──
+voice-lab/sep/
+voice-lab/src.pcm
+voice-lab/.venv/
+assets/lingyi-background-removed.wav

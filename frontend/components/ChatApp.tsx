@@ -8,6 +8,7 @@ import QRCode from "qrcode";
 import {
   ApiError,
   APK_FILENAME,
+  APK_VERSION,
   archiveConversation,
   createConversation,
   deleteConversation,
@@ -457,7 +458,7 @@ export default function ChatApp({
             className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm text-neutral-600 transition-colors hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
           >
             <span>📱 手机版下载</span>
-            <span className="text-[11px] text-neutral-400">v1.2.1</span>
+            <span className="text-[11px] text-neutral-400">{APK_VERSION}</span>
           </button>
           {qrOpen && (
             <div

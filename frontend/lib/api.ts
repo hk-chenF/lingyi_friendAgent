@@ -21,6 +21,9 @@ const API_ROOT = `${API_BASE}/api/v1`;
 /** 手机版 APK 文件名（与 mobile 发版同步递增，见 AGENTS.md 发版规则） */
 export const APK_FILENAME = "lingyi-mobile-v1.2.2.apk";
 
+/** 侧栏下载栏显示的版本号，从 APK_FILENAME 派生，避免多处硬编码不同步 */
+export const APK_VERSION = APK_FILENAME.match(/v\d+(?:\.\d+)*/)?.[0] ?? "";
+
 export const TOKEN_STORAGE_KEY = "ai_companion_token";
 
 export class ApiError extends Error {

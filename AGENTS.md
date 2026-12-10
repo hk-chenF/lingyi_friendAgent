@@ -51,7 +51,7 @@ AI 伴侣平台（ai-companion / 产品名「零一」）：跨平台、跨设�
 - **历史沿革**：旧音色 `longanhuan_v3.1`（吟诵带伴奏直接复刻，语速慢、有伴奏残留，已弃用）；本次用 Demucs(htdemucs) 从 `assets/lingyi-source.m4a` 分离出干净人声（`assets/lingyi-vocals-separated.wav`，句间停顿 -62dB 干净），用户用分离素材在平台复刻定版
 - **voice-lab 资产**：`cute_clone.py`（复刻 + 同台词 A/B 样本脚本，读根 .env）；复刻素材 `cute/clone-raw-17s.wav`（原速 17.5s）/`cute/clone-fast-12s.wav`（1.4x 提速）；备选音色 lycute1/lycute2（`qwen-audio-3.1-tts-flash-lycute…`）未被采用，可 delete_voice 清理
 - **沙箱重置后重跑分离**：`pip3 install torch torchaudio --index-url https://download.pytorch.org/whl/cpu && pip3 install demucs` → `python3 -m demucs.separate -n htdemucs --two-stems=vocals -o voice-lab/sep voice-lab/lingyi-source.m4a`（该素材人声/伴奏全压中置，相位法无效，必须 AI 分离）
-- **上线同步**：本地 `.env` 已改；服务器 `/opt/ai-companion/.env` 需同步改 `APP_TTS_MODEL=qwen-audio-3.0-tts-plus` 与 `APP_TTS_VOICE_LINGYI=qwen-audio-3.0-tts-plus-vd-bailian-03f09d9eac9b4853b9a2a05672e9ef6b` 两行，recreate app 容器生效
+- **上线同步（已完成 2026-12-09）**：服务器 `/opt/ai-companion/.env` 三行已同步（`APP_TTS_API_KEY` 换成用户提供的 sk-ws-…H.XLPHRYP 新 Key——与服务器旧 Key sk-ws-…M.LLII 不同属不同工作空间，`APP_TTS_MODEL` + `APP_TTS_VOICE_LINGYI` 一并换新），recreate app 容器生效；端到端验证通过（临时账号 ttsvoicechk / TtsCheck@20261209 → POST /api/v1/tts/synthesize 返回 200 audio/wav 24kHz）。原 .env 备份在服务器 `.env.bak-tts-20261209`
 
 ## 移动端 APK 打包与分发
 - **构建环境**（沙箱已装）：JDK 21（`/usr/lib/jvm/java-21-openjdk-amd64`，Capacitor 7 要求 21）+ Android SDK `/opt/android-sdk`（cmdline-tools/platforms;android-35/build-tools;34.0.0、35.0.0）
@@ -70,6 +70,7 @@ AI 伴侣平台（ai-companion / 产品名「零一」）：跨平台、跨设�
 
 ## 常见问题和预防
 - 前端 401：JWT 过期统一登出（lib/api.ts 处理）；后端未起时预览可渲染登录页但登录/对话不可用
+- 服务器 .env 有 `APP_TTS_INSTRUCTION=用长沙话说`（2026-12-09 换音色时确认仍存在）：全局强制所有朗读用长沙话发音，与「娇憨可爱」普通话音色定位冲突；如要普通话效果需清空该行并 recreate app 容器（用户尚未拍板）
 - TTS 换音色：复刻音色绑定 APP_TTS_MODEL 不能跨模型用（voice ID 前缀即绑定模型），必须连 APP_TTS_MODEL 一起改；服务器 .env 两行同步后 recreate app 容器
 - 沙箱重置会丢 `.env`（API Key）与 sshpass/`~/.git-credentials`，工作区文件不受影响；Key 需向用户重新收集（TTS 专属 Key 为 sk-ws- 开头那把）
 - L3 向量记忆需智谱/阿里 embedding Key；只配 DeepSeek/OpenAI 时自动降级关闭向量记忆

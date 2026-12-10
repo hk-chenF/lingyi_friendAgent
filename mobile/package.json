@@ -1,7 +1,7 @@
 {
   "name": "ai-companion-mobile",
   "productName": "零一",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "private": true,
   "description": "AI 伴侣手机端（Capacitor + React，瘦客户端：REST + SSE + 原生前台服务消息/语音提醒）",
   "scripts": {

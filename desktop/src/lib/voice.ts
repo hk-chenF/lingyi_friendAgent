@@ -3,7 +3,7 @@
  * 从 frontend/lib/voice.ts 平移（两端镜像结构）。
  * 两条播放路径（同一时刻只有一路声音，新朗读永远打断旧的）：
  * - 对话回复（2026-11 流式改造）：文字流按标点切句，每句 POST /tts/stream，
- *   base64 音频块（24kHz 16bit 单声道 PCM，每句首块带 WAV 头）喂 Web Audio
+ *   base64 音频块（48kHz 16bit 单声道 PCM，每句首块带 WAV 头）喂 Web Audio
  *   无缝排队播放——语音与文字同步流式说，滞后约一句；
  * - 主动呼唤问候：整段 POST /tts/synthesize 拿完整 WAV，用 HTMLAudioElement 播。
  * 开关关闭时，AI 回复与主动呼唤问候都不朗读。
@@ -17,8 +17,8 @@ export const VOICE_PREF_KEY = "ai_companion_voice_on";
 const MAX_SPEAK_CHARS = 2000;
 /** 分句缓冲上限：迟迟等不到标点也要送合成，避免语音落后文字太远 */
 const MAX_PENDING_CHARS = 150;
-/** 上游合成固定 24kHz 16bit 单声道（见后端 synthesizer.py） */
-const SAMPLE_RATE = 24000;
+/** 上游合成固定 48kHz 16bit 单声道（见后端 synthesizer.py） */
+const SAMPLE_RATE = 48000;
 
 let current: HTMLAudioElement | null = null;
 // 播放代际：新朗读 / 关开关 / 切会话时 +1，令在途合成与分句会话作废

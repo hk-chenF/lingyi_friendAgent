@@ -7,7 +7,7 @@
 文字与语音并行，语音滞后文字约一句，不再等整段回复出完。
 
 /tts/stream 事件协议（与对话 SSE 同风格）：
-    event=audio  data={"data": "<base64 音频块>"}   24kHz 16bit 单声道；每次合成的
+    event=audio  data={"data": "<base64 音频块>"}   48kHz 16bit 单声道；每次合成的
                                                     首块自带 WAV RIFF 头，播放端剥壳取 PCM
     event=done   data={}                            本句合成完毕
     event=error  data={"detail": "…"}                出错即终止（前端跳过该句，不中断文字流）

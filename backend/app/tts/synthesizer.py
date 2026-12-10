@@ -1,11 +1,11 @@
-"""TTS 合成网关（qwen-audio-3.0-tts-plus · 北京专属 MaaS 端点）。
+"""TTS 合成网关（qwen-audio-3.1-tts-flash · 北京专属 MaaS 端点）。
 
 两个已验证的坑（2026-11 联调结论，改动前先看）：
 - 合成路径是 ``/api/v1/services/audio/tts/SpeechSynthesizer``；
   ``multimodal-generation/generation`` 是 ASR 的路径，误用报 InvalidParameter。
 - 必须 SSE 流式（``X-DashScope-SSE: enable``）：非流式长文本 ~4 秒即截断；
   把 SSE 事件里 ``output.audio.data`` 的 base64 块顺序拼接即完整 WAV
-  （24kHz 16bit 单声道，首块自带 RIFF 头）。
+  （采样率取 tts_sample_rate，当前 48kHz，16bit 单声道，首块自带 RIFF 头）。
 
 与 llm/gateway 同款单例形态：get_synthesizer() 全局复用。
 """
@@ -127,7 +127,7 @@ class TTSSynthesizer:
             "text": cleaned,
             "voice": s.tts_voice_lingyi,
             "format": "wav",
-            "sample_rate": 24000,
+            "sample_rate": s.tts_sample_rate,
         }
         # 默认不下发 instruction（裸表现最自然）；方言等特殊场景经 APP_TTS_INSTRUCTION 开启
         effective = instruction or s.tts_instruction
@@ -145,7 +145,7 @@ class TTSSynthesizer:
     async def synthesize_stream(
         self, text: str, instruction: str | None = None
     ) -> AsyncIterator[bytes]:
-        """流式合成：上游音频块（24kHz 16bit 单声道，首块自带 RIFF 头）到达即产出。
+        """流式合成：上游音频块（48kHz 16bit 单声道，首块自带 RIFF 头）到达即产出。
 
         APP_TTS_SPEED≠1.0 时无法逐块变速（ffmpeg atempo 需要完整音频），
         退化为整段聚合 → 变速 → 一次性产出。

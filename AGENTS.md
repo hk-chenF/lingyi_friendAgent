@@ -70,7 +70,7 @@ AI 伴侣平台（ai-companion / 产品名「零一」）：跨平台、跨设�
 
 ## 常见问题和预防
 - 前端 401：JWT 过期统一登出（lib/api.ts 处理）；后端未起时预览可渲染登录页但登录/对话不可用
-- 服务器 .env 有 `APP_TTS_INSTRUCTION=用长沙话说`（2026-12-09 换音色时确认仍存在）：全局强制所有朗读用长沙话发音，与「娇憨可爱」普通话音色定位冲突；如要普通话效果需清空该行并 recreate app 容器（用户尚未拍板）
+- 服务器 .env 的 `APP_TTS_INSTRUCTION` 已清空（2026-12-09 用户拍板去掉方言指令，普通话自然朗读）；如需方言场景再按需临时下发
 - TTS 换音色：复刻音色绑定 APP_TTS_MODEL 不能跨模型用（voice ID 前缀即绑定模型），必须连 APP_TTS_MODEL 一起改；服务器 .env 两行同步后 recreate app 容器
 - 沙箱重置会丢 `.env`（API Key）与 sshpass/`~/.git-credentials`，工作区文件不受影响；Key 需向用户重新收集（TTS 专属 Key 为 sk-ws- 开头那把）
 - L3 向量记忆需智谱/阿里 embedding Key；只配 DeepSeek/OpenAI 时自动降级关闭向量记忆

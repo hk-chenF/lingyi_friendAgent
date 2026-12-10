@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>零一胸章 · 硬件学习全景思维导图</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #101418; }
+  .markmap { position: relative; width: 100%; height: 100vh; }
+  .markmap > svg { width: 100%; height: 100%; }
+  #hint {
+    position: fixed; right: 12px; bottom: 10px; z-index: 10;
+    color: #8fa3b8; font: 12px/1.6 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: rgba(16,20,24,.7); padding: 4px 10px; border-radius: 6px;
+    pointer-events: none;
+  }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/markmap-autoloader@latest"></script>
+</head>
+<body>
+<div class="markmap">
+<script type="text/template">
+---
+markmap:
+  maxWidth: 320
+  initialExpandLevel: 2
+  colorFreezeLevel: 2
+---
+# 零一胸章 · 学习全景
+
+## A 电子电路基础
+### 电路常识与数字电平（P0 · 3h）
+### GPIO 与上下拉（P0 · 2h）
+### 总线协议 UART / SPI / I2C（P0 · 4h）
+### I2S 数字音频（P0 · 4h）
+### 电源与充电（P1 · 3h）
+### 工具与安全（P0 · 4h）
+
+## B ESP32-S3 固件
+### ESP-IDF 工具链（P0 · 3h）
+### 嵌入式 C 与内存模型（P0 · 4h）
+### FreeRTOS 任务 / 队列（P0 · 6h）
+### 外设驱动 GPIO SPI I2S（P0 · 6h）
+### NVS 存储（P0 · 2h）
+### 日志与调试（P1 · 2h）
+### OTA（P2 · 4h）
+### esp-sr 语音框架（P2/v2 · 8h）
+
+## C 显示与表情
+### GC9A01 圆屏驱动（P0 · 4h）
+### 帧缓冲 / DMA / 局部刷新（P0 · 4h）
+### LVGL 9（可选 P2 · 6h）
+### 表情状态机与动画（P0 · 8h）
+
+## D 音频链路
+### 数字音频基础（P0 · 2h）
+### INMP441 采集（P0 · 4h）
+### MAX98357A 播放（P0 · 4h）
+### VAD / AEC 概念（P1 · 2h）
+
+## E 网络与协议
+### WiFi 管理（P0 · 3h）
+### TLS 与 SNTP 时间同步（P0 · 4h）
+### WebSocket 客户端（P0 · 4h）
+### cJSON 协议帧（P0 · 2h）
+### SoftAP 配网（P0 · 6h）
+### 嵌入式协议设计（P0 · 2h）
+
+## F 后端设备接入（补差）
+### 设备 WS 网关（P0 · 6h）
+### 配对与设备表（P0 · 4h）
+### emotion 标签下发（P1 · 3h）
+### ASR / 对话 / TTS —— 已就绪直接复用（0h）
+
+## G PCB 硬件工程
+### 立创EDA / KiCad（P1 · 8h）
+### 数据手册阅读（P1 · 4h）
+### 布局规则：天线区 / 去耦 / 音频走线（P1 · 6h）
+### 打样与 SMT（P1 · 6h）
+### 首板调试（P1 · 4h）
+
+## H 结构与量产
+### 3D 建模（P1 · 8h）
+### 3D 打印（P1 · 3h）
+### 成本核算（P2 · 2h）
+
+## 里程碑 M1~M10
+### M1 电子上手
+### M2 环境跑通
+### M3 RTOS
+### M4 屏幕表情
+### M5 录音
+### M6 播放
+### M7 联网
+### M8 全链路
+### M9 原型机
+### M10 PCB
+</script>
+</div>
+<div id="hint">滚轮缩放 · 拖动平移 · 点击节点折叠展开 · 需联网加载渲染库</div>
+</body>
+</html>

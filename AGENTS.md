@@ -14,6 +14,7 @@ AI 伴侣平台（ai-companion / 产品名「零一」）：跨平台、跨设�
 ├── .coze                  # 根 .coze（平台唯一入口，subprojects 列表）
 ├── .preview               # 预览端口声明（expose_port=5000，gitignore）
 ├── scripts/               # 预览/部署包装脚本（含 frontend 定位）
+├── docs/                  # 文档（badge-learning-plan.md 胸章硬件学习计划、badge-learning-mindmap.html 交互思维导图）
 ├── backend/               # FastAPI 核心服务（子项目，不可预览）
 ├── frontend/              # Next.js web 主端（子项目，可预览）
 ├── desktop/               # Electron 桌面端（子项目，平台不可部署/预览）

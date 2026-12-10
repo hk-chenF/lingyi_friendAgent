@@ -8,3 +8,13 @@ body {
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC",
     "Microsoft YaHei", sans-serif;
 }
+
+/* 主布局：优先用动态视口高度，移动端软键盘弹出时页面上移、不遮挡输入框 */
+.app-frame {
+  height: 100vh;
+}
+@supports (height: 100dvh) {
+  .app-frame {
+    height: 100dvh;
+  }
+}

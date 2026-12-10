@@ -45,6 +45,17 @@ export default function ChatApp({
   const [streamText, setStreamText] = useState<string | null>(null); // null = 未在流式
   const [streamError, setStreamError] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  // 输入框随内容自动增高（上限 128px≈5 行），超出后内部滚动；避免输入法遮挡由 dvh 布局兜底
+  const resizeInput = useCallback(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 128)}px`;
+  }, []);
+  useEffect(() => {
+    resizeInput();
+  }, [draft, resizeInput]);
   const [bootError, setBootError] = useState<string | null>(null);
   const [archivingId, setArchivingId] = useState<string | null>(null); // 归档中的会话（LLM 蒸馏需要几秒）
   const [notice, setNotice] = useState<string | null>(null); // 归档结果等一次性提示
@@ -353,7 +364,7 @@ export default function ChatApp({
   }
 
   return (
-    <div className="flex h-screen overflow-hidden">
+    <div className="app-frame flex overflow-hidden">
       {/* ── 侧栏：伙伴 + 会话列表（手动新建 / 归档 / 删除） ── */}
       <aside className="flex w-72 shrink-0 flex-col border-r border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900">
         <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-3 dark:border-neutral-800">
@@ -556,7 +567,7 @@ export default function ChatApp({
               data={messages}
               itemContent={(_, message) => (
                 <div className="mx-auto max-w-2xl px-6 py-1.5">
-                  <MessageBubble message={message} />
+                  <MessageBubble message={message} token={token} voiceOn={voiceOn} />
                 </div>
               )}
               components={{
@@ -565,6 +576,8 @@ export default function ChatApp({
                     <div className="mx-auto max-w-2xl px-6 py-1.5">
                       <MessageBubble
                         streaming
+                        token={token}
+                        voiceOn={voiceOn}
                         message={{
                           id: "streaming",
                           role: "assistant",
@@ -595,8 +608,12 @@ export default function ChatApp({
         <footer className="border-t border-neutral-200 p-4 dark:border-neutral-800">
           <div className="mx-auto flex max-w-2xl items-end gap-3">
             <textarea
+              ref={inputRef}
               value={draft}
-              onChange={(e) => setDraft(e.target.value)}
+              onChange={(e) => {
+                setDraft(e.target.value);
+                resizeInput();
+              }}
               onKeyDown={(e) => {
                 // Enter 发送；中文输入法组词中的 Enter 不算（isComposing）
                 if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -607,7 +624,7 @@ export default function ChatApp({
               rows={1}
               placeholder={activeId ? "说点什么…" : "先在左侧选择伙伴"}
               disabled={!activeId}
-              className="max-h-40 min-h-11 flex-1 resize-y rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-neutral-500 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900"
+              className="max-h-32 min-h-11 flex-1 resize-none overflow-y-auto rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-neutral-500 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900"
             />
             <button
               type="button"

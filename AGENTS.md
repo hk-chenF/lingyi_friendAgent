@@ -23,7 +23,7 @@ AI 伴侣平台（ai-companion / 产品名「零一」）：跨平台、跨设�
 
 ## 关键入口 / 核心模块
 - backend：`uvicorn app.main:app`（backend/ 下运行，端口 8000；需先起 PG/Redis docker compose）；`app/api/v1/router.py` 注册 api_router；`app/startup.py` 播种默认人设/提示词
-- frontend：`app/page.tsx` 入口（有 JWT 进对话界面）；`components/AuthForm.tsx` 登录注册；`components/ChatApp.tsx` 主界面；`lib/api.ts` REST+SSE 客户端；`lib/sse.ts` SSE 流解析
+- frontend：`app/page.tsx` 入口（有 JWT 进对话界面）；`components/AuthForm.tsx` 登录注册；`components/ChatApp.tsx` 主界面（根布局用 `.app-frame` 类 = dvh 视口，移动端软键盘不遮挡输入框；输入框 auto-resize 上限 128px≈5 行、超出内部滚动）；`components/MessageBubble.tsx` 消息气泡（**伴侣消息点击重读**：短按 → `speak()` 整段朗读，长按 550ms → 保留系统文本选择/复制，pointer 位移 >10px 判拖动取消；仅语音开关开启且非流式中响应）；`lib/api.ts` REST+SSE 客户端；`lib/sse.ts` SSE 流解析
 - 对话协议：POST `/api/v1/conversations/{id}/messages` 返回 SSE（start/delta/done/error）
 - 主动呼唤：`GET /proactive/invitations?status=pending`；TTS：`POST /tts/synthesize`、`/tts/stream`
 - 语音识别（语音对话输入）：`POST /asr/transcribe`（multipart `file`=WAV，返回 `{"text"}`）；后端 `app/asr/` 走百炼 Paraformer **WebSocket 实时识别 API**（`wss://dashscope.aliyuncs.com/api-ws/v1/inference`，paraformer-realtime-v2，run-task→二进制音频→finish-task，sentence_end=true 拼接最终文本），复用 DASHSCOPE_API_KEY（`APP_ASR_API_KEY` 可覆盖）。注意：百炼 OpenAI 兼容模式**没有** `audio/transcriptions` 端点（404），不要走该路径；非 PCM WAV 输入由镜像内 ffmpeg 兜底转码

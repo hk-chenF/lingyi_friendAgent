@@ -49,6 +49,7 @@ AI 伴侣平台（ai-companion / 产品名「零一」）：跨平台、跨设�
 - **当前定版（2026-12-10）**：`qwen-audio-3.1-tts-flash-lycute1-119825696a87445d917194dbeb2f00c3`，合成模型 `qwen-audio-3.1-tts-flash`，采样率 **48kHz**（`APP_TTS_SAMPLE_RATE`，数字味比 24k 更少）；用户试听 AIFEEL 六组样本后选定
 - **音色与模型强绑定**：复刻音色 ID 前缀即其绑定模型名，换音色必须同步换 `APP_TTS_MODEL`，跨模型用会失败
 - **历史沿革**：①`longanhuan_v3.1`（吟诵带伴奏直接复刻，语速慢、有伴奏残留，已弃用）→ ②用户平台复刻 `qwen-audio-3.0-tts-plus-vd-bailian-…`（3.0-plus，AI 感/合成音强，已弃用）→ ③voice-lab 用 Demucs(htdemucs) 从 `assets/lingyi-source.m4a` 分离出干净人声（`assets/lingyi-vocals-separated.wav`，句间停顿 -62dB 干净）复刻 lycute1/lycute2，经 AI 感对比实验选 lycute1
+- **韵律指令（2026-12-10 定版）**：`APP_TTS_INSTRUCTION=用日常聊天的语气自然地说，语速平稳流畅，随意放松，像和朋友说话，不要朗诵腔`（本地与服务器 .env 均已固化，经 4 变体 A/B 用户选定）。经验：对 lycute1 轻量「自然口语」指令有效；用户否决了往"懒洋洋/欠"人设方向的更强指令（"get 不到人类的点"）——**宁自然勿做作，韵律指令要克制**
 - **已知局限（用户指出）**：素材是 29s《望海潮》吟诵拖腔，只有吟诵韵律基因，复杂语言环境（疑问/情绪起伏大/长句）仍可能露馅吟诵腔；根治路径 = 用户未来录一段 20-30s 自然说话素材重跑「分离→复刻→对比」全流程
 - **48kHz 牵连三端**：后端 sample_rate 走 `tts_sample_rate`（config.py 默认 48000）；流式 `/tts/stream` 是裸 PCM 块，frontend/desktop/mobile 三端 `lib/voice.ts` 的 `SAMPLE_RATE` 常量必须与后端一致（已同步 48000；minify 后为 `48e3`）；整段 `/tts/synthesize` 走 HTMLAudioElement 播完整 WAV，自适应无需改
 - **voice-lab 资产**：`cute_clone.py`（复刻+同台词 A/B 样本脚本，读根 .env）、`aifeel_compare.py`（AI 感对比实验）；复刻素材 `cute/clone-raw-17s.wav`（原速）/`cute/clone-fast-12s.wav`（1.4x）；lycute1=原速素材（定版）、lycute2=提速素材（未采用）；对比样本 `assets/aifeel-*.wav`

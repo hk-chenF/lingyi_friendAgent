@@ -38,3 +38,14 @@ body {
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC",
     "Microsoft YaHei", sans-serif;
 }
+
+/* 主布局：优先动态视口高度；国产机老 WebView（Chrome 99~110）不认识 dvh，
+   回落 100vh——键盘弹出时的视口收缩由原生层 adjustResize/IME insets 处理 */
+.app-frame {
+  height: 100vh;
+}
+@supports (height: 100dvh) {
+  .app-frame {
+    height: 100dvh;
+  }
+}

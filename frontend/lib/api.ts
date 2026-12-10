@@ -19,7 +19,7 @@ const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://127.0.0.1:8000";
 const API_ROOT = `${API_BASE}/api/v1`;
 
 /** 手机版 APK 文件名（与 mobile 发版同步递增，见 AGENTS.md 发版规则） */
-export const APK_FILENAME = "lingyi-mobile-v1.2.2.apk";
+export const APK_FILENAME = "lingyi-mobile-v1.2.3.apk";
 
 /** 侧栏下载栏显示的版本号，从 APK_FILENAME 派生，避免多处硬编码不同步 */
 export const APK_VERSION = APK_FILENAME.match(/v\d+(?:\.\d+)*/)?.[0] ?? "";

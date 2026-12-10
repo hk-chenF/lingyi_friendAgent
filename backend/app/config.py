@@ -64,13 +64,14 @@ class Settings(BaseSettings):
     proactive_holiday_end: str = "10:30"
     proactive_holidays: str | None = None  # JSON，覆盖默认节日表（可加生日/纪念日）
 
-    # ── TTS 语音合成（qwen-audio-3.1-tts-flash · 北京专属 MaaS 端点）──
+    # ── TTS 语音合成（qwen-audio-3.0-tts-plus · 北京专属 MaaS 端点）──
     # APP_TTS_API_KEY / APP_TTS_VOICE_LINGYI 任一缺失则不启用（/tts/synthesize 返回 503）
     # 专属端点的工作空间 Key（与 DASHSCOPE_API_KEY 是两把不同的 Key）
     tts_api_key: str | None = None
     tts_endpoint: str = "https://llm-t4uw991kzquqjyv8.cn-beijing.maas.aliyuncs.com"
-    tts_model: str = "qwen-audio-3.1-tts-flash"
+    tts_model: str = "qwen-audio-3.0-tts-plus"
     # 百炼控制台创建的零一复刻音色 ID；创建时绑定 tts_model，不能跨模型使用
+    # 2026-12-09 定版：qwen-audio-3.0-tts-plus-vd-bailian-03f09d9eac9b4853b9a2a05672e9ef6b
     tts_voice_lingyi: str | None = None
     # 配音改编：合成前用快速 LLM 把回复改编成「口语台词 + 情绪指令」（app/tts/adapter.py）；
     # 关闭或改编失败时回退「清洗管线 + 下面 tts_instruction 默认指令」

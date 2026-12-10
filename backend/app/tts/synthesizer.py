@@ -1,4 +1,4 @@
-"""TTS 合成网关（qwen-audio-3.1-tts-flash · 北京专属 MaaS 端点）。
+"""TTS 合成网关（qwen-audio-3.0-tts-plus · 北京专属 MaaS 端点）。
 
 两个已验证的坑（2026-11 联调结论，改动前先看）：
 - 合成路径是 ``/api/v1/services/audio/tts/SpeechSynthesizer``；

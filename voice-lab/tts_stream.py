@@ -10,14 +10,14 @@ API = "https://llm-t4uw991kzquqjyv8.cn-beijing.maas.aliyuncs.com/api/v1/services
 
 text = open(sys.argv[1], encoding="utf-8").read().strip()
 out = sys.argv[2]
-voice = sys.argv[3] if len(sys.argv) > 3 else "longanhuan_v3.1"
+voice = sys.argv[3] if len(sys.argv) > 3 else "qwen-audio-3.0-tts-plus-vd-bailian-03f09d9eac9b4853b9a2a05672e9ef6b"
 instruction = sys.argv[4] if len(sys.argv) > 4 else None
 
 inp = {"text": text, "voice": voice, "format": "wav", "sample_rate": 24000}
 if instruction:
     inp["instruction"] = instruction
 
-body = {"model": "qwen-audio-3.1-tts-flash", "input": inp}
+body = {"model": "qwen-audio-3.0-tts-plus", "input": inp}
 req = urllib.request.Request(
     API,
     data=json.dumps(body).encode("utf-8"),

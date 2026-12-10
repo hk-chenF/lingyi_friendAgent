@@ -45,6 +45,14 @@ AI 伴侣平台（ai-companion / 产品名「零一」）：跨平台、跨设�
 - **.env 键位**：APP_JWT_SECRET / CORS（已含 `http://47.117.152.252`）/ APP_DEFAULT_MODEL=deepseek-chat / LLM Key（ZHIPU/DEEPSEEK/DASHSCOPE/OPENAI_API_KEY）/ APP_TTS_* / APP_ASR_ENDPOINT、APP_ASR_MODEL（ASR 复用 DASHSCOPE_API_KEY，可选 APP_ASR_API_KEY 覆盖）；日志显示有大量 "Invalid HTTP request" WARNING（外部扫描或 nginx 探测 8000 端口所致，不影响服务）
 - **前端出更新流程**：本地 frontend `NEXT_PUBLIC_API_BASE=http://47.117.152.252:8000 pnpm build`（output: export；**必须显式指定**——frontend/.env 的 `NEXT_PUBLIC_API_BASE=http://127.0.0.1:8000` 仅供本地 dev，next build 会把 .env 值静态注入生产 JS，漏指定会导致公网页面登录请求打到用户本机 127.0.0.1 而报错）→ 部署前 `grep -r "127.0.0.1:8000" out/_next/static/chunks/` 应无结果 → 将 `frontend/out/*` 同步到服务器 `/opt/ai-companion/out/` → nginx 无需重启（静态文件直接生效）
 
+## TTS 音色（零一的声音）
+- **当前定版（2026-12-09）**：`qwen-audio-3.0-tts-plus-vd-bailian-03f09d9eac9b4853b9a2a05672e9ef6b`，合成模型 `qwen-audio-3.0-tts-plus`（用户在百炼平台复刻，定位「娇憨可爱」女声）；已验证专属端点合成可用（24kHz 16bit 单声道 WAV）
+- **音色与模型强绑定**：复刻音色 ID 前缀即其绑定模型名，换音色必须同步换 `APP_TTS_MODEL`，跨模型用会失败
+- **历史沿革**：旧音色 `longanhuan_v3.1`（吟诵带伴奏直接复刻，语速慢、有伴奏残留，已弃用）；本次用 Demucs(htdemucs) 从 `assets/lingyi-source.m4a` 分离出干净人声（`assets/lingyi-vocals-separated.wav`，句间停顿 -62dB 干净），用户用分离素材在平台复刻定版
+- **voice-lab 资产**：`cute_clone.py`（复刻 + 同台词 A/B 样本脚本，读根 .env）；复刻素材 `cute/clone-raw-17s.wav`（原速 17.5s）/`cute/clone-fast-12s.wav`（1.4x 提速）；备选音色 lycute1/lycute2（`qwen-audio-3.1-tts-flash-lycute…`）未被采用，可 delete_voice 清理
+- **沙箱重置后重跑分离**：`pip3 install torch torchaudio --index-url https://download.pytorch.org/whl/cpu && pip3 install demucs` → `python3 -m demucs.separate -n htdemucs --two-stems=vocals -o voice-lab/sep voice-lab/lingyi-source.m4a`（该素材人声/伴奏全压中置，相位法无效，必须 AI 分离）
+- **上线同步**：本地 `.env` 已改；服务器 `/opt/ai-companion/.env` 需同步改 `APP_TTS_MODEL=qwen-audio-3.0-tts-plus` 与 `APP_TTS_VOICE_LINGYI=qwen-audio-3.0-tts-plus-vd-bailian-03f09d9eac9b4853b9a2a05672e9ef6b` 两行，recreate app 容器生效
+
 ## 移动端 APK 打包与分发
 - **构建环境**（沙箱已装）：JDK 21（`/usr/lib/jvm/java-21-openjdk-amd64`，Capacitor 7 要求 21）+ Android SDK `/opt/android-sdk`（cmdline-tools/platforms;android-35/build-tools;34.0.0、35.0.0）
 - **打包命令**：`mobile/` 下 `VITE_API_BASE=http://47.117.152.252:8000 npm run build` → `npx cap sync android` → `JAVA_HOME=… ANDROID_HOME=/opt/android-sdk gradlew -p mobile/android assembleDebug`；产物 `mobile/android/app/build/outputs/apk/debug/app-debug.apk`
@@ -62,6 +70,8 @@ AI 伴侣平台（ai-companion / 产品名「零一」）：跨平台、跨设�
 
 ## 常见问题和预防
 - 前端 401：JWT 过期统一登出（lib/api.ts 处理）；后端未起时预览可渲染登录页但登录/对话不可用
+- TTS 换音色：复刻音色绑定 APP_TTS_MODEL 不能跨模型用（voice ID 前缀即绑定模型），必须连 APP_TTS_MODEL 一起改；服务器 .env 两行同步后 recreate app 容器
+- 沙箱重置会丢 `.env`（API Key）与 sshpass/`~/.git-credentials`，工作区文件不受影响；Key 需向用户重新收集（TTS 专属 Key 为 sk-ws- 开头那把）
 - L3 向量记忆需智谱/阿里 embedding Key；只配 DeepSeek/OpenAI 时自动降级关闭向量记忆
 - static export（frontend `output: "export"`）：`next dev` 不受影响，生产由静态服务器托管 out/
 - 语音识别 503「语音识别未配置」= 后端 .env 缺 DASHSCOPE_API_KEY（或 APP_ASR_API_KEY），只影响语音输入，文字对话与朗读不受影响
